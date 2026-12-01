@@ -18,6 +18,7 @@
 package de.schildbach.pte.provider.hafas;
 
 import java.io.Serial;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -29,6 +30,7 @@ import javax.annotation.Nullable;
 
 import de.schildbach.pte.NetworkId;
 import de.schildbach.pte.dto.Line;
+import de.schildbach.pte.dto.PTDate;
 import de.schildbach.pte.dto.Product;
 import de.schildbach.pte.dto.Style;
 import de.schildbach.pte.Standard;
@@ -76,6 +78,13 @@ public class RmvProvider extends AbstractHafasClientInterfaceProvider {
     protected String additionalJnyFltrL() {
         return super.additionalJnyFltrL()
                 + ",{\"value\": \"GROUP_PT\",\"mode\":\"INC\",\"type\":\"GROUP\"}";
+    }
+
+    private static final long RMV_DELETES_PREDICTION_AFTER = 5 * 60000L; // 5 minutes
+
+    @Override
+    public boolean isPredictionExpectedForPlannedTime(final PTDate plannedTime, final Date loadedAt) {
+        return Standard.isPredictionExpectedForPlannedTime(plannedTime, loadedAt, RMV_DELETES_PREDICTION_AFTER);
     }
 
     // town (place) and stop name.

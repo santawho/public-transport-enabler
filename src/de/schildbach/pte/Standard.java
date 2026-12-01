@@ -181,10 +181,18 @@ public class Standard {
     public static boolean isPredictionExpectedForPlannedTime(
             final PTDate plannedTime,
             final Date refTime) {
+        return isPredictionExpectedForPlannedTime(plannedTime, refTime, Long.MAX_VALUE);
+    }
+
+    public static boolean isPredictionExpectedForPlannedTime(
+            final PTDate plannedTime,
+            final Date refTime,
+            final long predictionExpectedAfterPlannedTimeAtLeastMillis) {
         if (plannedTime == null || refTime == null)
             return false;
         final long diff = plannedTime.getTime() - refTime.getTime();
-        return diff < predictionExpectedBeforePlannedTimeAtLeastMillis;
+        return diff < predictionExpectedBeforePlannedTimeAtLeastMillis
+                && diff > -predictionExpectedAfterPlannedTimeAtLeastMillis;
     }
 
     public static boolean doNotSplitStationNames = false;
