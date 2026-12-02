@@ -444,6 +444,8 @@ public abstract class DbWebProvider extends DbProvider {
             return;
         for (int iMsg = 0; iMsg < msgs.length(); iMsg++) {
             final JSONObject msgObj = msgs.getJSONObject(iMsg);
+            final String priority = msgObj.optString("prioritaet", null);
+            final String type = msgObj.optString("type", null);
             final String title = msgObj.optString("ueberschrift", null);
             final String value = msgObj.optString("value", null);
             final String text = msgObj.optString("text", null);
@@ -457,10 +459,12 @@ public abstract class DbWebProvider extends DbProvider {
                     msg = msg + " " + teilstreckenHinweis;
                 if (prefix != null)
                     msg = prefix + msg;
-                if (title != null && this.messagesAsSimpleHtml)
+                if (title != null && messagesAsSimpleHtml)
                     msg = "<b>" + title + "</b><br>" + msg;
-                if (url != null && this.messagesAsSimpleHtml)
+                if (url != null && messagesAsSimpleHtml)
                     msg = msg + "<br><a href=\"" + url + "\">Info&#128279;</a>";
+                if ("HOCH".equals(priority) && messagesAsSimpleHtml)
+                    msg = "&#9888; " + msg;
                 messages.add(msg);
             }
         }
@@ -470,6 +474,7 @@ public abstract class DbWebProvider extends DbProvider {
             final JSONObject jny, final JSONArray zugattribute, final String operatorName,
             final String defaultTeilstreckenHinweis) throws JSONException {
         final List<String> messages = new ArrayList<>();
+        parseMessages(jny.optJSONArray("priorisierteMeldungen"), messages, null, defaultTeilstreckenHinweis);
         parseMessages(jny.optJSONArray("meldungen"), messages, null, defaultTeilstreckenHinweis);
         parseMessages(jny.optJSONArray("risNotizen"), messages, null, defaultTeilstreckenHinweis);
         final int numImportant = messages.size();
