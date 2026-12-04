@@ -180,7 +180,7 @@ public abstract class DbWebProvider extends DbProvider {
 
     private static final int DEFAULT_MAX_DEPARTURES = 100;
     private static final int DEFAULT_MAX_LOCATIONS = 50;
-    private static final int DEFAULT_MAX_DISTANCE = 10000;
+    private static final int DEFAULT_MAX_DISTANCE = 9999; // this is a MAGIC VALUE for do not use ???
 
     private final HttpUrl departureEndpoint;
     private final HttpUrl arrivalEndpoint;
@@ -996,7 +996,7 @@ public abstract class DbWebProvider extends DbProvider {
             int maxLocations,
             final Set<Product> products) throws IOException {
         // TODO POIs not supported (?)
-        if (maxDistance == 0)
+        if (maxDistance == 0 || maxDistance > DEFAULT_MAX_DISTANCE)
             maxDistance = DEFAULT_MAX_DISTANCE;
         if (maxLocations == 0)
             maxLocations = DEFAULT_MAX_LOCATIONS;
