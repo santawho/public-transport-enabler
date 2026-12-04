@@ -21,8 +21,11 @@ import org.msgpack.core.MessagePacker;
 import org.msgpack.core.MessageUnpacker;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import de.schildbach.pte.util.MessagePackUtils;
@@ -61,6 +64,11 @@ public enum Product {
     public static final Set<Product> ALL_EXCEPT_HIGHSPEED_AND_ONDEMAND = EnumSet
             .complementOf(Join(EnumSet.of(HIGH_SPEED_TRAIN, COACH, ON_DEMAND), NON_SELECTABLE));
 
+    public static final EnumSet<Product> RAILWAY_PRODUCTS = EnumSet.of(
+            HIGH_SPEED_TRAIN,
+            REGIONAL_TRAIN,
+            SUBURBAN_TRAIN);
+
     public static final EnumSet<Product> TRAIN_PRODUCTS = EnumSet.of(
             HIGH_SPEED_TRAIN,
             REGIONAL_TRAIN,
@@ -84,6 +92,16 @@ public enum Product {
     }
 
     public static final Comparator<Product> NATURAL_ORDER = Comparator.comparingInt(p -> p.order);
+
+    public static List<Product> sortNaturally(final Collection<Product> products) {
+        final ArrayList<Product> productsList = new ArrayList<>(products);
+        productsList.sort(Product.NATURAL_ORDER);
+        return productsList;
+    }
+
+    public boolean isRailway() {
+        return RAILWAY_PRODUCTS.contains(this);
+    }
 
     public boolean isTrain() {
         return TRAIN_PRODUCTS.contains(this);

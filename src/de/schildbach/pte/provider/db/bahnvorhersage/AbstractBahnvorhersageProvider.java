@@ -71,11 +71,11 @@ public abstract class AbstractBahnvorhersageProvider extends AbstractApiProvider
     }
 
     protected static boolean checkPreconditions(final Trip trip) {
-        // at least one transfer must be train to train.
+        // at least one transfer must be railway train to train.
         // otherwise the result would contain no transfer evaluation at all,
         // because Bahnvorhersage supports trains only.
         // They say so! Is it true? Because there are evaluations for U-Bahn to Bus for example...
-        boolean previousIsTrain = false;
+        boolean previousIsRailway = false;
         int numPublic = 0;
         for (final Trip.Leg leg : trip.legs) {
             if (!(leg instanceof Trip.Public))
@@ -83,12 +83,12 @@ public abstract class AbstractBahnvorhersageProvider extends AbstractApiProvider
             ++numPublic;
             final Trip.Public publicLeg = (Trip.Public) leg;
             final Product product = publicLeg.line.product;
-            if (product != null && product.isTrain()) {
-                if (previousIsTrain)
+            if (product != null && product.isRailway()) {
+                if (previousIsRailway)
                     return true;
-                previousIsTrain = true;
+                previousIsRailway = true;
             } else {
-                previousIsTrain = false;
+                previousIsRailway = false;
             }
         }
         if (numPublic < 2)
