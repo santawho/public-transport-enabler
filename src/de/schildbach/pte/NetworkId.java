@@ -227,6 +227,16 @@ public enum NetworkId {
             descriptor.setNetworkId(this);
     }
 
+    public static NetworkId forName(final String name) {
+        if (name == null)
+            return null;
+        try {
+            return NetworkId.valueOf(name);
+        } catch (final IllegalArgumentException iae) {
+            return null;
+        }
+    }
+
     public Descriptor getDescriptor() {
         return descriptor;
     }
