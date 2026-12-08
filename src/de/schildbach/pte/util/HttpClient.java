@@ -59,6 +59,7 @@ import de.schildbach.pte.provider.ApiProvider;
 import okhttp3.Call;
 import okhttp3.CertificatePinner;
 import okhttp3.CompressionInterceptor;
+import okhttp3.ConnectionPool;
 import okhttp3.ConnectionSpec;
 import okhttp3.Cookie;
 import okhttp3.Gzip;
@@ -68,6 +69,7 @@ import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
+import okhttp3.Protocol;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
@@ -120,6 +122,8 @@ public final class HttpClient {
     private ConnectionSpec connectionSpec = null;
     private boolean trustAllCertificates = false;
     private boolean useClientCertificate = false;
+    private boolean useHttp1_1 = false;
+    private boolean singleLongTermConnection = false;
     @Nullable
     private KeyManager[] clientCertificateKeyManagers = null;
 
@@ -214,6 +218,14 @@ public final class HttpClient {
 
     public void setCertificatePin(final String host, final String... hashes) {
         this.certificatePinner = new CertificatePinner.Builder().add(host, hashes).build();
+    }
+
+    public void setUseHttp1_1(final boolean useHttp1_1) {
+        this.useHttp1_1 = useHttp1_1;
+    }
+
+    public void setSingleLongTermConnection(final boolean singleLongTermConnection) {
+        this.singleLongTermConnection = singleLongTermConnection;
     }
 
     public void setReferer(final String referer) {
@@ -361,6 +373,29 @@ public final class HttpClient {
                     builder.certificatePinner(certificatePinner);
             }
 
+            if (useHttp1_1)
+                builder.protocols(List.of(Protocol.HTTP_1_1));
+
+            if (singleLongTermConnection)
+                builder.connectionPool(new ConnectionPool(1, 5, TimeUnit.MINUTES));
+
+//            builder.eventListener(new EventListener() {
+//                @Override
+//                public void connectionAcquired(@NonNull final Call call, @NonNull final Connection connection) {
+//                    log.debug("connection acquired {}, {}", connection.socket(), connection.protocol());
+//                }
+//
+//                @Override
+//                public void connectionReleased(@NonNull final Call call, @NonNull final Connection connection) {
+//                    log.debug("connection released {}", connection.socket());
+//                }
+//
+//                @Override
+//                public void secureConnectStart(@NonNull final Call call) {
+//                    log.debug("secure connect start");
+//                }
+//            });
+
             okHttpClient = builder.build();
 
             final List<ConnectionSpec> connectionSpecs = okHttpClient.connectionSpecs();
@@ -493,6 +528,7 @@ public final class HttpClient {
         final Request.Builder request = new Request.Builder();
         request.url(url);
         request.headers(Headers.of(headers));
+        request.header("Connection", "keep-alive");
         if (postRequest != null) {
             final MediaType m = requestContentType != null ? MediaType.parse(requestContentType) : null;
             request.post(RequestBody.create(m, postRequest));
@@ -542,7 +578,6 @@ public final class HttpClient {
                 }
 
                 callback.onSuccessful(bodyPeek, response.body());
-                return;
             } else if (RESPONSE_CODES_RATE_LIMIT.contains(responseCode)) {
                 throw new RateLimitException(false, url, bodyPeek);
             } else if (RESPONSE_CODES_BLOCKED.contains(responseCode)) {

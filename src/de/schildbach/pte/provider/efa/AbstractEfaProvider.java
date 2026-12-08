@@ -136,28 +136,43 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
 
     private final XmlPullParserFactory parserFactory;
 
-    private static class Context implements QueryTripsContext {
+    private static class EfaQueryTripsContext implements QueryTripsContext {
         private static final long serialVersionUID = 5683979131609096441L;
 
-        private final String context;
+        private final String sessionId;
+        private int requestId;
 
-        private Context(final String context) {
-            this.context = context;
+        private EfaQueryTripsContext(final String sessionId) {
+            this.sessionId = sessionId;
+        }
+
+        public void setRequestId(final String requestId) {
+            this.requestId = requestId == null ? 1: Integer.parseInt(requestId);
+        }
+
+        public String getSessionId() {
+            return sessionId;
+        }
+
+        public synchronized String getNextRequestId() {
+            final String id = Integer.toString(requestId);
+            // requestId += 1;
+            return id;
         }
 
         @Override
         public boolean canQueryLater() {
-            return context != null;
+            return sessionId != null;
         }
 
         @Override
         public boolean canQueryEarlier() {
-            return context != null; // original PTE always returns false and comments a to-do. why?
+            return sessionId != null; // original PTE always returns false and comments a to-do. why?
         }
 
         @Override
         public String toString() {
-            return getClass().getName() + "[" + context + "]";
+            return getClass().getName() + "[" + sessionId + "]";
         }
     }
 
@@ -276,10 +291,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return CAPABILITIES;
     }
 
-    private void appendCommonRequestParams(final HttpUrl.Builder url, final String outputFormat) {
+    private void appendCommonRequestParams(final HttpUrl.Builder url, final String outputFormat, final boolean stateless) {
         url.addEncodedQueryParameter("outputFormat", outputFormat);
         url.addEncodedQueryParameter("language", language != null ? language : userInterfaceLanguage);
-        url.addEncodedQueryParameter("stateless", "1");
+        url.addEncodedQueryParameter("stateless", stateless ? "1" : "0");
         url.addEncodedQueryParameter("coordOutputFormat", COORD_FORMAT);
         url.addEncodedQueryParameter("coordOutputFormatTail", Integer.toString(COORD_FORMAT_TAIL));
     }
@@ -395,7 +410,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
 
     protected void appendStopfinderRequestParameters(final HttpUrl.Builder url, final CharSequence constraint,
             final String outputFormat, final @Nullable Set<LocationType> types, final int maxLocations) {
-        appendCommonRequestParams(url, outputFormat);
+        appendCommonRequestParams(url, outputFormat, true);
         url.addEncodedQueryParameter("locationServerActive", "1");
         if (includeRegionId)
             url.addEncodedQueryParameter("regionID_sf", "1"); // prefer own region
@@ -428,7 +443,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             try {
                 final XmlPullParser pp = parserFactory.newPullParser();
                 pp.setInput(body.charStream());
-                final ResultHeader header = enterEfa(pp);
+                final ResultHeader header = enterEfa(pp, null);
                 XmlPullUtil.optSkip(pp, "ers");
 
                 final List<SuggestedLocation> locations = new ArrayList<>();
@@ -495,7 +510,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             final HttpUrl.Builder url, final Set<LocationType> types,
             final Point coord, final int maxDistance, final int maxLocations
     ) throws ParserException {
-        appendCommonRequestParams(url, "XML");
+        appendCommonRequestParams(url, "XML", true);
         url.addEncodedQueryParameter("coord", ParserUtils.urlEncode(String.format(Locale.ENGLISH, "%.7f:%.7f:%s",
                 coord.getLonAsDouble(), coord.getLatAsDouble(), COORD_FORMAT), requestUrlEncoding));
         url.addEncodedQueryParameter("coordListOutputFormat", useStringCoordListOutputFormat ? "string" : "list");
@@ -524,7 +539,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             try {
                 final XmlPullParser pp = parserFactory.newPullParser();
                 pp.setInput(body.charStream());
-                final ResultHeader header = enterItdRequest(pp);
+                final ResultHeader header = enterItdRequest(pp, null);
 
                 XmlPullUtil.enter(pp, "itdCoordInfoRequest");
 
@@ -607,7 +622,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             try {
                 final XmlPullParser pp = parserFactory.newPullParser();
                 pp.setInput(body.charStream());
-                final ResultHeader header = enterEfa(pp);
+                final ResultHeader header = enterEfa(pp, null);
 
                 XmlPullUtil.enter(pp, "ci");
 
@@ -877,7 +892,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
     private NearbyLocationsResult nearbyStationsRequest(final String stationId, final int maxLocations)
             throws IOException {
         final HttpUrl.Builder url = departureMonitorEndpoint.newBuilder();
-        appendCommonRequestParams(url, "XML");
+        appendCommonRequestParams(url, "XML", true);
         url.addEncodedQueryParameter("type_dm", "stop");
         url.addEncodedQueryParameter("name_dm",
                 ParserUtils.urlEncode(normalizeStationId(stationId), requestUrlEncoding));
@@ -897,7 +912,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             try {
                 final XmlPullParser pp = parserFactory.newPullParser();
                 pp.setInput(body.charStream());
-                final ResultHeader header = enterItdRequest(pp);
+                final ResultHeader header = enterItdRequest(pp, null);
 
                 XmlPullUtil.enter(pp, "itdDepartureMonitorRequest");
 
@@ -1549,7 +1564,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
 
     protected void appendDepartureMonitorRequestParameters(final HttpUrl.Builder url, final String stationId,
             final @Nullable Date time, final int maxDepartures, final boolean equivs) {
-        appendCommonRequestParams(url, "XML");
+        appendCommonRequestParams(url, "XML", true);
         url.addEncodedQueryParameter("type_dm", "stop");
         url.addEncodedQueryParameter("name_dm",
                 ParserUtils.urlEncode(normalizeStationId(stationId), requestUrlEncoding));
@@ -1602,7 +1617,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
                 final XmlPullParser pp = parserFactory.newPullParser();
 // pp.setInput(bufferedReader);
                 pp.setInput(body.charStream());
-                final ResultHeader header = enterItdRequest(pp);
+                final ResultHeader header = enterItdRequest(pp, null);
 
                 final Date now = new Date();
                 final QueryDeparturesResult r = new QueryDeparturesResult(header);
@@ -1758,7 +1773,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
                 pp.setInput(body.charStream());
 
                 final Date now = new Date();
-                final ResultHeader header = enterEfa(pp);
+                final ResultHeader header = enterEfa(pp, null);
                 final QueryDeparturesResult r = new QueryDeparturesResult(header);
 
                 if (XmlPullUtil.optEnter(pp, "ers")) {
@@ -2128,7 +2143,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             final @Nullable Location via, final Location to, final Date time, final boolean dep,
             @Nullable TripOptions options, final boolean loadPath
     ) throws ParserException {
-        appendCommonRequestParams(url, "XML");
+        appendCommonRequestParams(url, "XML", false);
 
         url.addEncodedQueryParameter("sessionID", "0");
         url.addEncodedQueryParameter("requestID", "0");
@@ -2143,8 +2158,6 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         appendItdDateTimeParameters(url, time);
 
         url.addEncodedQueryParameter("itdTripDateTimeDepArr", dep ? "dep" : "arr");
-
-        url.addEncodedQueryParameter("calcNumberOfTrips", Integer.toString(numTripsRequested));
 
         url.addEncodedQueryParameter("ptOptionsActive", "1"); // enable public transport options
         url.addEncodedQueryParameter("itOptionsActive", "1"); // enable individual transport options
@@ -2306,7 +2319,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
 
     private void appendTripStopTimesRequestParameters(
             final HttpUrl.Builder url, final EfaJourneyRef journeyRef) {
-        appendCommonRequestParams(url, "XML");
+        appendCommonRequestParams(url, "XML", true);
         url.addEncodedQueryParameter("line", journeyRef.transportationID);
         url.addEncodedQueryParameter("tripCode", journeyRef.tripCode);
         url.addEncodedQueryParameter("stopID", journeyRef.stopID);
@@ -2354,7 +2367,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         pp.setInput(reader);
 
         final Date now = new Date();
-        final ResultHeader header = enterItdRequest(pp);
+        final ResultHeader header = enterItdRequest(pp, null);
 
         XmlPullUtil.require(pp, "itdTripStopTimesRequest");
         final String requestId = XmlPullUtil.attr(pp, "requestID");
@@ -2493,7 +2506,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         pp.setInput(reader);
 
         final Date now = new Date();
-        final ResultHeader header = enterEfa(pp);
+        final ResultHeader header = enterEfa(pp, null);
         XmlPullUtil.optSkip(pp, "msgs");
 
         final Calendar calendar = new GregorianCalendar(timeZone);
@@ -2577,6 +2590,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
     }
 
     private void appendCommonTripRequestParams(final HttpUrl.Builder url, final boolean loadPath) {
+        url.addEncodedQueryParameter("calcNumberOfTrips", Integer.toString(numTripsRequested));
         url.addEncodedQueryParameter("coordListOutputFormat", useStringCoordListOutputFormat ? "string" : "list");
 
         final String loadPathValue = loadPath ? "1" : "0";
@@ -2590,26 +2604,18 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             final Location from, final @Nullable Location via, final Location to,
             final Date date, final boolean dep, final @Nullable TripOptions options,
             final boolean loadPath) throws IOException {
-        final HttpUrl.Builder url = tripEndpoint.newBuilder();
-        appendTripRequestParameters(url, from, via, to, date, dep, options, loadPath);
-        final AtomicReference<QueryTripsResult> result = new AtomicReference<>();
-
-        final HttpClient.Callback callback = (bodyPeek, body) -> {
-            try {
-                result.set(queryTrips(url.build(), body.charStream(), loadPath));
-            } catch (final XmlPullParserException | ParserException x) {
-                throw new ParserException("cannot parse xml: " + bodyPeek, x);
-            } catch (final RuntimeException x) {
-                throw new RuntimeException("uncategorized problem while processing " + url, x);
-            }
-        };
-
-        httpClient.getInputStream(callback, url.build(), httpRefererTrip, 30);
-
-        return result.get();
+        return queryTrips(false, from, via, to, date, dep, options, loadPath);
     }
 
     protected QueryTripsResult queryTripsMobile(
+            final Location from, final @Nullable Location via, final Location to,
+            final Date date, final boolean dep, final @Nullable TripOptions options,
+            final boolean loadPath) throws IOException {
+        return queryTrips(true, from, via, to, date, dep, options, loadPath);
+    }
+
+    protected QueryTripsResult queryTrips(
+            final boolean modeMobile,
             final Location from, final @Nullable Location via, final Location to,
             final Date date, final boolean dep, final @Nullable TripOptions options,
             final boolean loadPath) throws IOException {
@@ -2617,17 +2623,17 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         appendTripRequestParameters(url, from, via, to, date, dep, options, loadPath);
         final AtomicReference<QueryTripsResult> result = new AtomicReference<>();
 
-        final HttpClient.Callback callback = (bodyPeek, body) -> {
+        httpClient.getInputStream((bodyPeek, body) -> {
             try {
-                result.set(queryTripsMobile(url.build(), from, via, to, body.charStream(), loadPath));
+                result.set(modeMobile
+                        ? queryTripsMobile(url.build(), from, via, to, body.charStream(), loadPath)
+                        : queryTrips(url.build(), body.charStream(), loadPath));
             } catch (final XmlPullParserException | ParserException x) {
                 throw new ParserException("cannot parse xml: " + bodyPeek, x);
             } catch (final RuntimeException x) {
                 throw new RuntimeException("uncategorized problem while processing " + url, x);
             }
-        };
-
-        httpClient.getInputStream(callback, url.build(), httpRefererTrip, 30);
+        }, url.build(), httpRefererTrip, 30);
 
         return result.get();
     }
@@ -2636,51 +2642,42 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
     public QueryTripsResult queryMoreTrips(
             final QueryTripsContext contextObj, final boolean later,
             final boolean loadPath) throws IOException {
-        final Context context = (Context) contextObj;
-        final HttpUrl commandUrl = HttpUrl.parse(context.context);
-        final HttpUrl.Builder url = commandUrl.newBuilder();
-        appendCommonRequestParams(url, "XML");
-        appendCommonTripRequestParams(url, loadPath);
-        url.addEncodedQueryParameter("command", later ? "tripNext" : "tripPrev");
-        final AtomicReference<QueryTripsResult> result = new AtomicReference<>();
-
-        final HttpClient.Callback callback = (bodyPeek, body) -> {
-            try {
-                result.set(queryTrips(url.build(), body.charStream(), loadPath));
-            } catch (final XmlPullParserException | ParserException x) {
-                throw new ParserException("cannot parse xml: " + bodyPeek, x);
-            } catch (final RuntimeException x) {
-                throw new RuntimeException("uncategorized problem while processing " + url, x);
-            }
-        };
-
-        httpClient.getInputStream(callback, url.build(), httpRefererTrip, 30);
-
-        return result.get();
+        return queryMoreTrips(false, contextObj, later, loadPath);
     }
 
     protected QueryTripsResult queryMoreTripsMobile(
             final QueryTripsContext contextObj, final boolean later,
             final boolean loadPath) throws IOException {
-        final Context context = (Context) contextObj;
-        final HttpUrl commandUrl = HttpUrl.parse(context.context);
-        final HttpUrl.Builder url = commandUrl.newBuilder();
-        appendCommonRequestParams(url, "XML");
-        appendCommonTripRequestParams(url, loadPath);
+        return queryMoreTrips(true, contextObj, later, loadPath);
+    }
+
+    protected QueryTripsResult queryMoreTrips(
+            final boolean modeMobile,
+            final QueryTripsContext contextObj, final boolean later,
+            final boolean loadPath) throws IOException {
+        final EfaQueryTripsContext context = (EfaQueryTripsContext) contextObj;
+        final HttpUrl.Builder url = tripEndpoint.newBuilder();
+        appendCommonRequestParams(url, "XML", false);
+        final String sessionId = context.getSessionId();
+        final String requestId = context.getNextRequestId();
+        log.debug("requesting more trips for sessionId={} requestId={}", sessionId, requestId);
+        url.addEncodedQueryParameter("sessionID", sessionId);
+        url.addEncodedQueryParameter("requestID", requestId);
         url.addEncodedQueryParameter("command", later ? "tripNext" : "tripPrev");
+        appendCommonTripRequestParams(url, loadPath);
         final AtomicReference<QueryTripsResult> result = new AtomicReference<>();
 
-        final HttpClient.Callback callback = (bodyPeek, body) -> {
+        httpClient.getInputStream((bodyPeek, body) -> {
             try {
-                result.set(queryTripsMobile(url.build(), null, null, null, body.charStream(), loadPath));
+                result.set(modeMobile
+                        ? queryTripsMobile(url.build(), null, null, null, body.charStream(), loadPath)
+                        : queryTrips(url.build(), body.charStream(), loadPath));
             } catch (final XmlPullParserException | ParserException x) {
                 throw new ParserException("cannot parse xml: " + bodyPeek, x);
             } catch (final RuntimeException x) {
                 throw new RuntimeException("uncategorized problem while processing " + url, x);
             }
-        };
-
-        httpClient.getInputStream(callback, url.build(), httpRefererTrip, 30);
+        }, url.build(), httpRefererTrip, 30);
 
         return result.get();
     }
@@ -2700,11 +2697,13 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         pp.setInput(reader);
 
         final Date now = new Date();
-        final ResultHeader header = enterItdRequest(pp);
-        final Object context = header.context;
+        final AtomicReference<EfaQueryTripsContext> contextRef = new AtomicReference<>();
+        final ResultHeader header = enterItdRequest(pp, contextRef);
 
         XmlPullUtil.require(pp, "itdTripRequest");
         final String requestId = XmlPullUtil.attr(pp, "requestID");
+        contextRef.get().setRequestId(requestId);
+        log.debug("returns sessionId={} requestId={}", contextRef.get().sessionId, requestId);
         XmlPullUtil.enter(pp, "itdTripRequest");
 
         while (XmlPullUtil.test(pp, "itdMessage")) {
@@ -2959,10 +2958,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             XmlPullUtil.skipExit(pp, "itdItinerary");
         }
 
-        return new QueryTripsResult(
-                header, url.toString(), from, via, to,
-                new Context(commandLink((String) context, requestId, loadPath).toString()),
-                trips);
+        return new QueryTripsResult(header, url.toString(), from, via, to, contextRef.get(), trips);
     }
 
     private void processIndividualLeg(
@@ -3265,7 +3261,8 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         pp.setInput(reader);
 
         final Date now = new Date();
-        final ResultHeader header = enterEfa(pp);
+        final AtomicReference<EfaQueryTripsContext> contextRef = new AtomicReference<>();
+        final ResultHeader header = enterEfa(pp, contextRef);
         XmlPullUtil.optSkip(pp, "msgs");
 
         final Calendar plannedTimeCal = new GregorianCalendar(timeZone);
@@ -3500,9 +3497,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         if (trips.isEmpty())
             return new QueryTripsResult(header, QueryTripsResult.Status.NO_TRIPS);
 
-        final String[] context = (String[]) header.context;
-        return new QueryTripsResult(header, url.toString(), from, via, to,
-                new Context(commandLink(context[0], context[1], loadPath).toString()), trips);
+        return new QueryTripsResult(header, url.toString(), from, via, to, contextRef.get(), trips);
     }
 
     private List<Point> processItdPathCoordinates(final XmlPullParser pp) throws XmlPullParserException, IOException {
@@ -3700,7 +3695,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         WALKSPEED_MAP.put(WalkSpeed.FAST, "fast");
     }
 
-    private ResultHeader enterItdRequest(final XmlPullParser pp) throws XmlPullParserException, IOException {
+    private ResultHeader enterItdRequest(
+            final XmlPullParser pp,
+            final AtomicReference<EfaQueryTripsContext> queryTripsContextRef
+    ) throws XmlPullParserException, IOException {
         if (pp.getEventType() != XmlPullParser.START_DOCUMENT)
             throw new ParserException("start of document expected");
 
@@ -3729,8 +3727,9 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             serverTime = 0;
         }
 
-        final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, serverVersion, serverId, serverTime,
-                sessionId);
+        final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, serverVersion, serverId, serverTime);
+        if (queryTripsContextRef != null)
+            queryTripsContextRef.set(new EfaQueryTripsContext(sessionId));
 
         XmlPullUtil.enter(pp, "itdRequest");
 
@@ -3744,7 +3743,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return header;
     }
 
-    private ResultHeader enterEfa(final XmlPullParser pp) throws XmlPullParserException, IOException {
+    private ResultHeader enterEfa(
+            final XmlPullParser pp,
+            final AtomicReference<EfaQueryTripsContext> queryTripsContextRef
+    ) throws XmlPullParserException, IOException {
         if (pp.getEventType() != XmlPullParser.START_DOCUMENT)
             throw new ParserException("start of document expected");
 
@@ -3770,7 +3772,12 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             final String serverId = params.get("serverID");
 
             final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, null, serverId,
-                    serverTime.getTimeInMillis(), new String[] { sessionId, requestId });
+                    serverTime.getTimeInMillis());
+            if (queryTripsContextRef != null) {
+                final EfaQueryTripsContext context = new EfaQueryTripsContext(sessionId);
+                context.setRequestId(requestId);
+                queryTripsContextRef.set(context);
+            }
 
             return header;
         }

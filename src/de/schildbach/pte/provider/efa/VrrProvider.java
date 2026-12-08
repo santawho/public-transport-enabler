@@ -39,7 +39,7 @@ import okhttp3.HttpUrl;
  * @author Andreas Schildbach
  */
 public class VrrProvider extends AbstractEfaProvider {
-    private static final HttpUrl API_BASE = HttpUrl.parse("https://efa.vrr.de/standard/");
+    private static final HttpUrl API_BASE = HttpUrl.parse("https://efa.vrr.de/vrr/");
     // https://efa.vrr.de/vrrstd/ --- just attempted, seems they are all the same
     // https://app.vrr.de/vrrstd/
     // https://efa.vrr.de/vrr/ --- seems to be the same as https://efa.vrr.de/standard/
@@ -61,6 +61,10 @@ public class VrrProvider extends AbstractEfaProvider {
         setStyles(STYLES);
         setRequestUrlEncoding(StandardCharsets.UTF_8);
         setUseLineRestriction(false);
+
+        // help to prevent lost sessions
+        httpClient.setUseHttp1_1(true);
+        httpClient.setSingleLongTermConnection(true);
     }
 
     @Override
