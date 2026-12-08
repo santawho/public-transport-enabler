@@ -202,6 +202,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
                 apiBase.newBuilder()
                         .addPathSegment(stopSeqCoordEndpoint != null ? stopSeqCoordEndpoint : DEFAULT_STOPSEQCOORD_ENDPOINT)
                         .build());
+
+        // help to prevent lost sessions
+        httpClient.setUseHttp1_1(true);
+        httpClient.setSingleLongTermConnection(true);
     }
 
     private AbstractEfaProvider(

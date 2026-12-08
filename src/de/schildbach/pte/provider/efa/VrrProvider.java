@@ -61,10 +61,6 @@ public class VrrProvider extends AbstractEfaProvider {
         setStyles(STYLES);
         setRequestUrlEncoding(StandardCharsets.UTF_8);
         setUseLineRestriction(false);
-
-        // help to prevent lost sessions
-        httpClient.setUseHttp1_1(true);
-        httpClient.setSingleLongTermConnection(true);
     }
 
     @Override
