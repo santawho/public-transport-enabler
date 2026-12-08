@@ -844,7 +844,7 @@ public abstract class AbstractHafasLegacyProvider extends AbstractHafasProvider 
 
                 XmlPullUtil.require(pp, "ResC");
                 final String product = XmlPullUtil.attr(pp, "prod").split(" ")[0];
-                final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, product, null, 0, null);
+                final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, product, null, 0);
                 XmlPullUtil.enter(pp, "ResC");
 
                 if (XmlPullUtil.test(pp, "Err")) {
@@ -1491,8 +1491,7 @@ public abstract class AbstractHafasLegacyProvider extends AbstractHafasProvider 
             final int version = is.readShortReverse();
             if (version != 6 && version != 5)
                 throw new IllegalStateException("unknown version: " + version + ", first chars: " + bodyPeek);
-            final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, Integer.toString(version), null,
-                    0, null);
+            final ResultHeader header = new ResultHeader(network, SERVER_PRODUCT, Integer.toString(version), null, 0);
 
             // quick seek for pointers
             is.reset();

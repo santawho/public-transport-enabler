@@ -458,7 +458,7 @@ public class VrsProvider extends AbstractNetworkProvider {
                     break;
                 }
             }
-            final ResultHeader header = new ResultHeader(NetworkId.VRS, SERVER_PRODUCT, null, null, new Date().getTime(), null);
+            final ResultHeader header = new ResultHeader(NetworkId.VRS, SERVER_PRODUCT, null, null, new Date().getTime());
             return new NearbyLocationsResult(header, locations);
         } catch (final JSONException x) {
             throw new RuntimeException("cannot parse: '" + page + "' on " + url, x);
@@ -937,7 +937,7 @@ public class VrsProvider extends AbstractNetworkProvider {
             }
             final String generatedStr = head.getString("generated");
             final long serverTime = !generatedStr.isEmpty() ? parseDateTime(generatedStr).getTime() : null;
-            final ResultHeader header = new ResultHeader(NetworkId.VRS, SERVER_PRODUCT, null, null, serverTime, null);
+            final ResultHeader header = new ResultHeader(NetworkId.VRS, SERVER_PRODUCT, null, null, serverTime);
             context.from = from;
             context.to = to;
             context.via = via;

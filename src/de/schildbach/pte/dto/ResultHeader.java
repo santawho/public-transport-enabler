@@ -36,20 +36,19 @@ public final class ResultHeader implements Serializable {
     public final @Nullable String serverVersion;
     public final @Nullable String serverName;
     public final long serverTime;
-    public final Object context;
 
     public ResultHeader(final NetworkId network, final String serverProduct) {
-        this(network, serverProduct, null, null, 0, null);
+        this(network, serverProduct, null, null, 0);
     }
 
-    public ResultHeader(final NetworkId network, final String serverProduct, final String serverVersion,
-            final String serverName, final long serverTime, final Object context) {
+    public ResultHeader(
+            final NetworkId network, final String serverProduct,
+            final String serverVersion, final String serverName, final long serverTime) {
         this.network = requireNonNull(network);
         this.serverProduct = requireNonNull(serverProduct);
         this.serverVersion = serverVersion;
         this.serverName = serverName;
         this.serverTime = serverTime;
-        this.context = context;
     }
 
     @Override
@@ -58,7 +57,6 @@ public final class ResultHeader implements Serializable {
                 "serverProduct=" + serverProduct + "," +
                 (serverVersion != null ? "serverVersion=" + serverVersion + "," : "") +
                 (serverName != null ? "serverName=" + serverName + "," : "") +
-                "serverTime=" + serverTime + "," +
-                "context=" + context + "}";
+                "serverTime=" + serverTime + "}";
     }
 }

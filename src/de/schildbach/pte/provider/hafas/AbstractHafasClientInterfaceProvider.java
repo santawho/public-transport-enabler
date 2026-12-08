@@ -1754,13 +1754,13 @@ public abstract class AbstractHafasClientInterfaceProvider extends AbstractHafas
             final String errTxt = serverInfo.optString("errTxt");
             final String msg = "err=" + err + ", errTxt=\"" + errTxt + "\"";
             log.info("ServerInfo error: {}, ignoring", msg);
-            return new ResultHeader(network, SERVER_PRODUCT, serverVersion, null, 0, null);
+            return new ResultHeader(network, SERVER_PRODUCT, serverVersion, null, 0);
         }
         final JSONObject res = serverInfo.getJSONObject("res");
         final Calendar c = new GregorianCalendar(timeZone);
         ParserUtils.parseIsoDate(c, res.getString("sD"));
         final PTDate timestamp = parseJsonTime(c, c.getTime(), res.getString("sT"));
-        return new ResultHeader(network, SERVER_PRODUCT, serverVersion, null, timestamp.getTime(), null);
+        return new ResultHeader(network, SERVER_PRODUCT, serverVersion, null, timestamp.getTime());
     }
 
     private static final Pattern P_JSON_TIME = Pattern.compile("(\\d{2,8})?(\\d{2})(\\d{2})(\\d{2})");
