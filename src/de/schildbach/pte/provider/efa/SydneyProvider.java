@@ -55,7 +55,7 @@ public class SydneyProvider extends AbstractEfaProvider {
     }
 
     public SydneyProvider() {
-        super(NetworkId.SYDNEY, API_BASE, null, TRIP_ENDPOINT, null, null, null, null);
+        super(NetworkId.SYDNEY, true, API_BASE, null, TRIP_ENDPOINT, null, null, null, null);
         setLanguage("en");
         setTimeZone("Australia/Sydney");
         setUseProxFootSearch(false);
@@ -69,12 +69,9 @@ public class SydneyProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripRequestParameters(
-            final HttpUrl.Builder url, final Location from,
-            final @Nullable Location via, final Location to, final Date time, final boolean dep,
-            final @Nullable TripOptions options, final boolean loadPath
-    ) throws ParserException {
-        super.appendTripRequestParameters(url, from, via, to, time, dep, options, loadPath);
+    protected void appendTripOptionsRequestParameters(
+            final HttpUrl.Builder url, @Nullable TripOptions options
+    ) {
         if (options != null && options.products != null) {
             for (final Product p : options.products) {
                 if (p == Product.BUS)

@@ -43,7 +43,7 @@ public class VgnProvider extends AbstractEfaProvider {
     }
 
     public VgnProvider(final HttpUrl apiBase) {
-        super(NetworkId.VGN, apiBase, DEPARTURE_MONITOR_ENDPOINT, TRIP_ENDPOINT, null, null, null, null);
+        super(NetworkId.VGN, true, apiBase, DEPARTURE_MONITOR_ENDPOINT, TRIP_ENDPOINT, null, null, null, null);
     }
 
     @Override
@@ -67,12 +67,9 @@ public class VgnProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripRequestParameters(
-            final HttpUrl.Builder url, final Location from,
-            final @Nullable Location via, final Location to, final Date date, final boolean dep,
-            final @Nullable TripOptions options, final boolean loadPath
-    ) throws ParserException {
-        super.appendTripRequestParameters(url, from, via, to, date, dep, options, loadPath);
+    protected void appendTripOptionsRequestParameters(
+            final HttpUrl.Builder url, @Nullable TripOptions options
+    ) {
         url.addEncodedQueryParameter("itdLPxx_showTariffLevel", "1");
     }
 }

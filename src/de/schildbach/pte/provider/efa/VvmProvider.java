@@ -49,7 +49,7 @@ public class VvmProvider extends AbstractEfaProvider {
     private static final String TRIP_ENDPOINT = "XML_TRIP_REQUEST2";
 
     public VvmProvider() {
-        super(NetworkId.VVM, API_BASE, DEPARTURE_MONITOR_ENDPOINT, TRIP_ENDPOINT, null, null, null, null);
+        super(NetworkId.VVM, true, API_BASE, DEPARTURE_MONITOR_ENDPOINT, TRIP_ENDPOINT, null, null, null, null);
         setRequestUrlEncoding(StandardCharsets.UTF_8);
         setNeedsSpEncId(true);
         httpClient.setContentEncodingFromXmlPragma(true);

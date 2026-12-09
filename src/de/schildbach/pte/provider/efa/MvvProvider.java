@@ -46,7 +46,7 @@ public class MvvProvider extends AbstractEfaProvider {
     }
 
     public MvvProvider(final HttpUrl apiBase) {
-        super(NetworkId.MVV, apiBase);
+        super(NetworkId.MVV, false, apiBase);
         setIncludeRegionId(false);
         setRequestUrlEncoding(StandardCharsets.UTF_8);
         setStyles(STYLES);

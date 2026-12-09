@@ -48,12 +48,9 @@ public class WienProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripRequestParameters(
-            final HttpUrl.Builder url, final Location from,
-            final @Nullable Location via, final Location to, final Date time, final boolean dep,
-            final @Nullable TripOptions options, final boolean loadPath
-    ) throws ParserException {
-        super.appendTripRequestParameters(url, from, via, to, time, dep, options, loadPath);
+    protected void appendTripOptionsRequestParameters(
+            final HttpUrl.Builder url, @Nullable TripOptions options
+    ) {
         if (options != null && options.products != null) {
             for (final Product p : options.products) {
                 if (p == Product.BUS)

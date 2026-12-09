@@ -56,7 +56,9 @@ public class BayernProvider extends AbstractEfaProvider {
     }
 
     public BayernProvider(final HttpUrl apiBase) {
-        super(NetworkId.BAYERN, apiBase, DEPARTURE_MONITOR_ENDPOINT, TRIP_ENDPOINT, STOP_FINDER_ENDPOINT, null, null, null);
+        super(NetworkId.BAYERN, false,
+                apiBase, DEPARTURE_MONITOR_ENDPOINT, TRIP_ENDPOINT, STOP_FINDER_ENDPOINT,
+                null, null, null);
 
         setRequestUrlEncoding(StandardCharsets.UTF_8);
         setIncludeRegionId(false);
@@ -161,12 +163,9 @@ public class BayernProvider extends AbstractEfaProvider {
 //    }
 
     @Override
-    protected void appendTripRequestParameters(
-            final HttpUrl.Builder url, final Location from,
-            final @Nullable Location via, final Location to, final Date time, final boolean dep,
-            final @Nullable TripOptions options, final boolean loadPath
-    ) throws ParserException {
-        super.appendTripRequestParameters(url, from, via, to, time, dep, options, loadPath);
+    protected void appendTripOptionsRequestParameters(
+            final HttpUrl.Builder url, @Nullable TripOptions options
+    ) {
         url.addEncodedQueryParameter("inclMOT_11", "on");
         url.addEncodedQueryParameter("calcOneDirection", "1");
     }
