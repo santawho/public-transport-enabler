@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 import javax.annotation.Nullable;
 
 import de.schildbach.pte.NetworkId;
+import de.schildbach.pte.Standard;
 import de.schildbach.pte.dto.Line;
 import de.schildbach.pte.dto.Line.Attr;
 import de.schildbach.pte.dto.Product;
@@ -239,6 +240,16 @@ public abstract class BvgProvider extends AbstractHafasClientInterfaceProvider {
     private static final Map<String, Style> STYLES = new HashMap<>();
 
     static {
+        STYLES.put(Character.toString(Product.HIGH_SPEED_TRAIN.code), new Style(Shape.RECT, Style.rgb(125, 129, 133), Style.WHITE));
+        STYLES.put(Character.toString(Product.REGIONAL_TRAIN.code), new Style(Shape.RECT, Style.rgb(226, 0, 25), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBURBAN_TRAIN.code), new Style(Shape.CIRCLE, Style.rgb(55, 135, 74), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBWAY.code), new Style(Shape.RECT, Style.rgb(0, 51, 153), Style.WHITE));
+        STYLES.put(Character.toString(Product.TRAM.code), new Style(Shape.RECT, Style.rgb(204, 0, 0), Style.WHITE));
+        STYLES.put(Character.toString(Product.BUS.code), new Style(Shape.RECT, Style.rgb(153, 51, 153), Style.WHITE));
+        STYLES.put(Character.toString(Product.ON_DEMAND.code), new Style(Shape.RECT, Style.rgb(153, 51, 153), Style.WHITE));
+        STYLES.put(Character.toString(Product.FERRY.code), new Style(Shape.RECT, Style.rgb(0, 137, 200), Style.WHITE));
+        STYLES.put(Character.toString(Product.REPLACEMENT_SERVICE.code), new Style(Shape.RECT, Standard.COLOR_BACKGROUND_REPLACEMENT_SERVICE, Style.WHITE));
+
         STYLES.put("SS1", new Style(Shape.CIRCLE, Style.rgb(221, 108, 166), Style.WHITE));
         STYLES.put("SS2", new Style(Shape.CIRCLE, Style.rgb(0, 123, 61), Style.WHITE));
         STYLES.put("SS3", new Style(Shape.CIRCLE, Style.rgb(0, 101, 174), Style.WHITE));

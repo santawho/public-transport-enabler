@@ -18,6 +18,7 @@
 package de.schildbach.pte.provider.hafas.austria;
 
 import de.schildbach.pte.NetworkId;
+import de.schildbach.pte.dto.Product;
 import de.schildbach.pte.dto.Style;
 
 import okhttp3.HttpUrl;
@@ -44,7 +45,17 @@ public class SvvProvider extends VaoProvider {
         super(NetworkId.SVV, API_BASE, apiClient, apiAuthorization);
     }
 
+    private static final Style.Shape SVV_SHAPE = Style.Shape.ROUNDED;
+
     static {
+        STYLES.put(Character.toString(Product.HIGH_SPEED_TRAIN.code), new Style(SVV_SHAPE, Style.rgb(0, 0, 0), Style.WHITE));
+        STYLES.put(Character.toString(Product.REGIONAL_TRAIN.code), new Style(SVV_SHAPE, Style.rgb(0, 0, 0), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBURBAN_TRAIN.code), new Style(SVV_SHAPE, Style.rgb(68, 153, 216), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBWAY.code), new Style(Style.Shape.RECT, Style.rgb(23, 108, 177), Style.WHITE));
+        STYLES.put(Character.toString(Product.TRAM.code), new Style(SVV_SHAPE, Style.rgb(124, 124, 123), Style.WHITE));
+        STYLES.put(Character.toString(Product.BUS.code), new Style(SVV_SHAPE, Style.rgb(231, 52, 76), Style.WHITE));
+        STYLES.put(Character.toString(Product.ON_DEMAND.code), new Style(SVV_SHAPE, Style.rgb(243, 220, 0), Style.BLACK));
+
         STYLES.put("svv|SS1", new Style(Style.parseColor("#b61d33"), Style.WHITE));
         STYLES.put("svv|SS2", new Style(Style.parseColor("#0069b4"), Style.WHITE));
         STYLES.put("svv|SS3", new Style(Style.parseColor("#0aa537"), Style.WHITE));

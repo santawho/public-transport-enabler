@@ -17,15 +17,19 @@
 
 package de.schildbach.pte.provider.hafas;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 
 import javax.annotation.Nullable;
 
 import de.schildbach.pte.NetworkId;
+import de.schildbach.pte.Standard;
 import de.schildbach.pte.dto.Line;
 import de.schildbach.pte.dto.Product;
 
+import de.schildbach.pte.dto.Style;
 import okhttp3.HttpUrl;
 
 /**
@@ -58,6 +62,7 @@ public class OebbProvider extends AbstractHafasClientInterfaceProvider {
         setApiVersion("1.88");
         setApiClient(apiClient);
         setApiAuthorization(apiAuthorization);
+        setStyles(STYLES);
     }
 
 //    private static final String[] PLACES = { "Wien", "Graz", "Linz/Donau", "Salzburg", "Innsbruck" };
@@ -85,6 +90,22 @@ public class OebbProvider extends AbstractHafasClientInterfaceProvider {
     @Override
     protected String[] splitStationName(final String placeAndName) {
         return parseSpaceDelimitedPlaceAndStation(placeAndName, SPECIAL_PLACES);
+    }
+
+    private static final Style.Shape OEBB_SHAPE = Style.Shape.ROUNDED;
+
+    protected static final Map<String, Style> STYLES = new HashMap<>();
+
+    static {
+        STYLES.put(Character.toString(Product.HIGH_SPEED_TRAIN.code), new Style(OEBB_SHAPE, Style.rgb(171, 0, 32), Style.WHITE));
+        STYLES.put(Character.toString(Product.REGIONAL_TRAIN.code), new Style(OEBB_SHAPE, Style.rgb(0, 96, 240), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBURBAN_TRAIN.code), new Style(OEBB_SHAPE, Style.rgb(0, 96, 240), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBWAY.code), new Style(OEBB_SHAPE, Style.rgb(51, 103, 170), Style.WHITE));
+        STYLES.put(Character.toString(Product.TRAM.code), new Style(OEBB_SHAPE, Style.rgb(100, 100, 100), Style.WHITE));
+        STYLES.put(Character.toString(Product.BUS.code), new Style(OEBB_SHAPE, Style.rgb(100, 100, 100), Style.WHITE));
+        STYLES.put(Character.toString(Product.ON_DEMAND.code), new Style(OEBB_SHAPE, Style.rgb(100, 100, 100), Style.WHITE));
+        STYLES.put(Character.toString(Product.FERRY.code), new Style(OEBB_SHAPE, Style.rgb(34, 29, 71), Style.WHITE));
+        STYLES.put(Character.toString(Product.REPLACEMENT_SERVICE.code), new Style(OEBB_SHAPE, Style.rgb(235, 200, 30), Style.BLACK));
     }
 
     @Override

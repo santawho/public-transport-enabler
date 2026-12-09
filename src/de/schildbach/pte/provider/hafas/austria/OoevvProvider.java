@@ -19,6 +19,8 @@ package de.schildbach.pte.provider.hafas.austria;
 
 import de.schildbach.pte.NetworkId;
 
+import de.schildbach.pte.dto.Product;
+import de.schildbach.pte.dto.Style;
 import okhttp3.HttpUrl;
 
 /**
@@ -41,5 +43,17 @@ public class OoevvProvider extends VaoProvider {
 
     public OoevvProvider(final String apiClient, final String apiAuthorization) {
         super(NetworkId.VOR, API_BASE, apiClient, apiAuthorization);
+    }
+
+    private static final Style.Shape OOEVV_SHAPE = Style.Shape.ROUNDED;
+
+    static {
+        STYLES.put(Character.toString(Product.HIGH_SPEED_TRAIN.code), new Style(OOEVV_SHAPE, Style.rgb(1, 1, 1), Style.WHITE));
+        STYLES.put(Character.toString(Product.REGIONAL_TRAIN.code), new Style(OOEVV_SHAPE, Style.rgb(1, 1, 1), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBURBAN_TRAIN.code), new Style(OOEVV_SHAPE, Style.rgb(0, 157, 221), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBWAY.code), new Style(Style.Shape.RECT, Style.rgb(27, 117, 188), Style.WHITE));
+        STYLES.put(Character.toString(Product.TRAM.code), new Style(OOEVV_SHAPE, Style.rgb(237, 28, 36), Style.WHITE));
+        STYLES.put(Character.toString(Product.BUS.code), new Style(OOEVV_SHAPE, Style.rgb(0, 121, 58), Style.WHITE));
+        STYLES.put(Character.toString(Product.ON_DEMAND.code), new Style(OOEVV_SHAPE, Style.rgb(226, 223, 42), Style.BLACK));
     }
 }

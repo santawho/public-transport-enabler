@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import de.schildbach.pte.NetworkId;
+import de.schildbach.pte.dto.Product;
 import de.schildbach.pte.dto.Style;
 import okhttp3.HttpUrl;
 
@@ -50,6 +51,14 @@ public class StvProvider extends VaoProvider {
     protected static final Map<String, Style> STYLES = new HashMap<>();
 
     static {
+        STYLES.put(Character.toString(Product.HIGH_SPEED_TRAIN.code), new Style(STV_SHAPE, Style.rgb(226, 0, 26), Style.WHITE));
+        STYLES.put(Character.toString(Product.REGIONAL_TRAIN.code), new Style(STV_SHAPE, Style.rgb(226, 0, 26), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBURBAN_TRAIN.code), new Style(STV_SHAPE, Style.rgb(226, 0, 26), Style.WHITE));
+        STYLES.put(Character.toString(Product.SUBWAY.code), new Style(STV_SHAPE, Style.rgb(6, 100, 171), Style.WHITE));
+        STYLES.put(Character.toString(Product.TRAM.code), new Style(STV_SHAPE, Style.rgb(147, 147, 0), Style.WHITE));
+        STYLES.put(Character.toString(Product.BUS.code), new Style(STV_SHAPE, Style.rgb(0, 130, 50), Style.WHITE));
+        STYLES.put(Character.toString(Product.ON_DEMAND.code), new Style(STV_SHAPE, Style.rgb(149, 191, 15), Style.BLACK));
+
         // Holding Graz – Graz Linien
 
         // Straßenbahn
