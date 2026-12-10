@@ -3114,14 +3114,8 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         final StatelessQueryTripsContext ctx = (StatelessQueryTripsContext) queryTripsContext;
         final Trip firstTrip = trips.get(0);
         final Trip lastTrip = trips.get(trips.size() - 1);
-        final Date firstTime, lastTime;
-        if (ctx.dep) {
-            firstTime = getFirstScheduledDepartureTime(firstTrip);
-            lastTime = getFirstScheduledDepartureTime(lastTrip);
-        } else {
-            firstTime = getLastScheduledArrivalTime(firstTrip);
-            lastTime = getLastScheduledArrivalTime(lastTrip);
-        }
+        final Date firstTime = getLastScheduledArrivalTime(firstTrip);
+        final Date lastTime = getFirstScheduledDepartureTime(lastTrip);
         Date earliestTime = ctx.earliestTime;
         Date latestTime = ctx.latestTime;
         if (later) {
@@ -3136,24 +3130,25 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         ctx.setTimes(earliestTime, latestTime);
     }
 
+    private static boolean PAGING_REF_USE_SCHEDULED = false; // true does not work well
+
     private static Date getFirstScheduledDepartureTime(final Trip trip) {
         final Leg firstLeg = trip.legs.get(0);
         if (firstLeg instanceof Trip.Public)
-            return ((Trip.Public) firstLeg).getDepartureTime(true);
+            return ((Trip.Public) firstLeg).getDepartureTime(PAGING_REF_USE_SCHEDULED);
         final Trip.Public publicLeg = trip.getFirstPublicLeg();
         final long walkTime = publicLeg.getDepartureTime(false).getTime() - firstLeg.getDepartureTime().getTime();
-        return new Date(publicLeg.getDepartureTime(true).getTime() - walkTime);
+        return new Date(publicLeg.getDepartureTime(PAGING_REF_USE_SCHEDULED).getTime() - walkTime);
     }
 
     private static Date getLastScheduledArrivalTime(final Trip trip) {
         final Leg lastLeg = trip.legs.get(trip.legs.size() - 1);
         if (lastLeg instanceof Trip.Public)
-            return ((Trip.Public) lastLeg).getArrivalTime(true);
+            return ((Trip.Public) lastLeg).getArrivalTime(PAGING_REF_USE_SCHEDULED);
         final Trip.Public publicLeg = trip.getLastPublicLeg();
         final long walkTime = lastLeg.getArrivalTime().getTime() - publicLeg.getArrivalTime(false).getTime();
-        return new Date(publicLeg.getArrivalTime(true).getTime() + walkTime);
+        return new Date(publicLeg.getArrivalTime(PAGING_REF_USE_SCHEDULED).getTime() + walkTime);
     }
-
 
     private void processIndividualLeg(
             final XmlPullParser pp, final List<Leg> legs,
