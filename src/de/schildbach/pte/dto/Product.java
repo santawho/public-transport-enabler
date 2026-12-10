@@ -134,6 +134,10 @@ public enum Product {
             throw new IllegalArgumentException("unknown code: '" + code + "'");
     }
 
+    public static Set<Product> fromCodes(final String codes) {
+        return codes == null ? null : fromCodes(codes.toCharArray());
+    }
+
     public static Set<Product> fromCodes(final char[] codes) {
         if (codes == null)
             return null;
@@ -142,6 +146,10 @@ public enum Product {
         for (final char c : codes)
             products.add(fromCode(c));
         return products;
+    }
+
+    public static String toCodesString(final Set<Product> products) {
+        return products == null ? null : String.valueOf(toCodes(products));
     }
 
     public static char[] toCodes(final Set<Product> products) {
