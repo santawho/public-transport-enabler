@@ -159,7 +159,7 @@ public abstract class DbWebProvider extends DbProvider {
     private static final HttpUrl WEB_API_BASE = HttpUrl.parse(BASE_URL + "/web/api/");
     private final ResultHeader resultHeader;
 
-    private static final Map<String, Product> PRODUCTS_MAP = new LinkedHashMap<String, Product>() {
+    private static final Map<String, Product> PRODUCTS_MAP = new LinkedHashMap<>() {
         private static final long serialVersionUID = 6581845892244269924L;
 
         {
@@ -175,6 +175,16 @@ public abstract class DbWebProvider extends DbProvider {
             put("ANRUFPFLICHTIG", Product.ON_DEMAND);
             put("ERSATZVERKEHR", Product.REPLACEMENT_SERVICE);
             put("UNKNOWN", Product.UNKNOWN);
+        }
+    };
+
+    private static final Map<String, Product> REQUESTABLE_PRODUCTS_MAP = new LinkedHashMap<>() {
+        private static final long serialVersionUID = 6581845892244269924L;
+
+        {
+            putAll(PRODUCTS_MAP);
+            remove("ERSATZVERKEHR");
+            remove("UNKNOWN");
         }
     };
 
@@ -342,7 +352,7 @@ public abstract class DbWebProvider extends DbProvider {
         if (products == null)
             return "\"ALL\"";
         return products.stream()
-                .flatMap(p -> PRODUCTS_MAP.entrySet().stream().filter(e -> e.getValue() == p))
+                .flatMap(p -> REQUESTABLE_PRODUCTS_MAP.entrySet().stream().filter(e -> e.getValue() == p))
                 .map(p -> "\"" + p.getKey() + "\"")
                 .collect(Collectors.joining(", "));
     }
@@ -1009,7 +1019,7 @@ public abstract class DbWebProvider extends DbProvider {
                 .addQueryParameter("long", Double.toString(location.coord.getLonAsDouble()))
                 .addQueryParameter("radius", Integer.toString(maxDistance))
                 .addQueryParameter("maxNo", Integer.toString(maxLocations));
-        PRODUCTS_MAP.forEach((key, product) -> {
+        REQUESTABLE_PRODUCTS_MAP.forEach((key, product) -> {
             if (products == null || products.contains(product))
                 builder.addQueryParameter("product[]", key);
         });
@@ -1053,7 +1063,7 @@ public abstract class DbWebProvider extends DbProvider {
                 .addQueryParameter("ortId", formatLid(stationId))
                 .addQueryParameter("mitVias", "true")
                 .addQueryParameter("maxVias", "2");
-        PRODUCTS_MAP.forEach((key, product) -> {
+        REQUESTABLE_PRODUCTS_MAP.forEach((key, product) -> {
             if (products == null || products.contains(product))
                 builder.addQueryParameter("verkehrsmittel[]", key);
         });
