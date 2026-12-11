@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -48,14 +49,10 @@ public class WienProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripOptionsRequestParameters(
-            final HttpUrl.Builder url, @Nullable TripOptions options
-    ) {
-        if (options != null && options.products != null) {
-            for (final Product p : options.products) {
-                if (p == Product.BUS)
-                    url.addEncodedQueryParameter("inclMOT_11", "on"); // night bus
-            }
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        super.appendProductParameters(url, products);
+        if (products != null && products.contains(Product.BUS)) {
+            url.addEncodedQueryParameter("inclMOT_11", "on"); // night bus
         }
     }
 

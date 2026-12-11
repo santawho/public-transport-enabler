@@ -145,13 +145,7 @@ public class BayernLegacyProvider extends AbstractEfaProvider {
             final int maxDistance,
             final int maxLocations,
             final Set<Product> products) throws IOException {
-        if (location.hasCoord())
-            return mobileCoordRequest(types, location.coord, maxDistance, maxLocations);
-
-        if (location.type != LocationType.STATION)
-            throw new IllegalArgumentException("cannot handle: " + location.type);
-
-        throw new IllegalArgumentException("station"); // TODO
+        return queryNearbyLocationsMobile(types, location, equivsMode, maxDistance, maxLocations, products);
     }
 
     @Override
@@ -163,10 +157,7 @@ public class BayernLegacyProvider extends AbstractEfaProvider {
             final EquivalentStationsMode equivsMode,
             final Set<Product> products,
             final boolean includeLinesAtStation) throws IOException {
-        assertStationBoardMode(arrivals);
-        requireNonNull(station.id);
-
-        return queryDeparturesMobile(station.id, time, maxEvents, equivsMode);
+        return queryStationBoardMobile(station, time, arrivals, maxEvents, equivsMode, products, includeLinesAtStation);
     }
 
     @Override
@@ -176,10 +167,15 @@ public class BayernLegacyProvider extends AbstractEfaProvider {
     }
 
     @Override
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        super.appendProductParameters(url, products);
+        url.addEncodedQueryParameter("inclMOT_11", "on");
+    }
+
+    @Override
     protected void appendTripOptionsRequestParameters(
             final HttpUrl.Builder url, @Nullable TripOptions options
     ) {
-        url.addEncodedQueryParameter("inclMOT_11", "on");
         url.addEncodedQueryParameter("calcOneDirection", "1");
     }
 

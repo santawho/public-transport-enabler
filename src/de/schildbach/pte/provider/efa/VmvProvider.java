@@ -19,11 +19,13 @@ package de.schildbach.pte.provider.efa;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
 import de.schildbach.pte.NetworkId;
 import de.schildbach.pte.dto.Location;
+import de.schildbach.pte.dto.Product;
 import de.schildbach.pte.dto.TripOptions;
 
 import de.schildbach.pte.exception.ParserException;
@@ -45,9 +47,8 @@ public class VmvProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripOptionsRequestParameters(
-            final HttpUrl.Builder url, @Nullable TripOptions options
-    ) {
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        super.appendProductParameters(url, products);
         url.addEncodedQueryParameter("inclMOT_11", "on");
     }
 }

@@ -69,14 +69,10 @@ public class SydneyProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripOptionsRequestParameters(
-            final HttpUrl.Builder url, @Nullable TripOptions options
-    ) {
-        if (options != null && options.products != null) {
-            for (final Product p : options.products) {
-                if (p == Product.BUS)
-                    url.addEncodedQueryParameter("inclMOT_11", "on"); // school bus
-            }
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        super.appendProductParameters(url, products);
+        if (products != null && products.contains(Product.BUS)) {
+            url.addEncodedQueryParameter("inclMOT_11", "on"); // school bus
         }
         url.addEncodedQueryParameter("inclMOT_17", "on");
     }

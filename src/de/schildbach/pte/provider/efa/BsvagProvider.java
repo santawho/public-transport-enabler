@@ -28,6 +28,7 @@ import javax.annotation.Nullable;
 import de.schildbach.pte.NetworkId;
 import de.schildbach.pte.dto.Location;
 import de.schildbach.pte.dto.LocationType;
+import de.schildbach.pte.dto.Product;
 import de.schildbach.pte.dto.Style;
 import de.schildbach.pte.dto.TripOptions;
 
@@ -56,9 +57,8 @@ public class BsvagProvider extends AbstractEfaProvider {
     }
 
     @Override
-    protected void appendTripOptionsRequestParameters(
-            final HttpUrl.Builder url, @Nullable TripOptions options
-    ) {
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        super.appendProductParameters(url, products);
         url.addEncodedQueryParameter("inclMOT_11", "on");
     }
 

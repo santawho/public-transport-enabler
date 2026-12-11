@@ -22,6 +22,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -163,10 +164,15 @@ public class BayernProvider extends AbstractEfaProvider {
 //    }
 
     @Override
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        super.appendProductParameters(url, products);
+        url.addEncodedQueryParameter("inclMOT_11", "on");
+    }
+
+    @Override
     protected void appendTripOptionsRequestParameters(
             final HttpUrl.Builder url, @Nullable TripOptions options
     ) {
-        url.addEncodedQueryParameter("inclMOT_11", "on");
         url.addEncodedQueryParameter("calcOneDirection", "1");
     }
 

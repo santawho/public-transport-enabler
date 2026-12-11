@@ -692,10 +692,13 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return result.get();
     }
 
-    protected NearbyLocationsResult mobileCoordRequest(final Set<LocationType> types, final Point coord,
-            final int maxDistance, final int maxStations) throws IOException {
+    protected NearbyLocationsResult mobileCoordRequest(
+            final Set<LocationType> types, final Point coord,
+            final int maxDistance, final int maxStations,
+            final Set<Product> reqProducts) throws IOException {
         final HttpUrl.Builder url = coordEndpoint.newBuilder();
         appendCoordRequestParameters(url, types, coord, maxDistance, maxStations);
+        appendProductParameters(url, reqProducts);
         final AtomicReference<NearbyLocationsResult> result = new AtomicReference<>();
 
         final HttpClient.Callback callback = (bodyPeek, body) -> {
@@ -966,11 +969,28 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         if (!location.hasId())
             throw new InvalidDataException("at least one of stationId or lat/lon must be given");
 
-        return nearbyStationsRequest(location.id, maxLocations);
+        return nearbyStationsRequest(location.id, maxLocations, products);
     }
 
-    private NearbyLocationsResult nearbyStationsRequest(final String stationId, final int maxLocations)
-            throws IOException {
+    protected NearbyLocationsResult queryNearbyLocationsMobile(
+            final Set<LocationType> types,
+            final Location location,
+            final EquivalentStationsMode equivsMode,
+            final int maxDistance,
+            final int maxLocations,
+            final Set<Product> products) throws IOException {
+        if (location.hasCoord())
+            return mobileCoordRequest(types, location.coord, maxDistance, maxLocations, products);
+
+        if (location.type != LocationType.STATION)
+            throw new IllegalArgumentException("cannot handle: " + location.type);
+
+        throw new IllegalArgumentException("station"); // TODO
+    }
+
+    private NearbyLocationsResult nearbyStationsRequest(
+            final String stationId, final int maxLocations,
+            final Set<Product> products) throws IOException {
         final HttpUrl.Builder url = departureMonitorEndpoint.newBuilder();
         appendCommonRequestParams(url, "XML", true);
         url.addEncodedQueryParameter("type_dm", "stop");
@@ -986,6 +1006,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         url.addEncodedQueryParameter("mergeDep", "1");
         url.addEncodedQueryParameter("useAllStops", "1");
         url.addEncodedQueryParameter("mode", "direct");
+        appendProductParameters(url, products);
         final AtomicReference<NearbyLocationsResult> result = new AtomicReference<>();
 
         final HttpClient.Callback callback = (bodyPeek, body) -> {
@@ -1639,11 +1660,27 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         assertStationBoardMode(arrivals);
         requireNonNull(station.id);
 
-        return xsltDepartureMonitorRequest(station.id, time, maxEvents, equivsMode != EquivalentStationsMode.KEEP_DISTINCT);
+        return xsltDepartureMonitorRequest(station.id, time, maxEvents, equivsMode != EquivalentStationsMode.KEEP_DISTINCT, products);
     }
 
-    protected void appendDepartureMonitorRequestParameters(final HttpUrl.Builder url, final String stationId,
-            final @Nullable Date time, final int maxDepartures, final boolean equivs) {
+    protected QueryDeparturesResult queryStationBoardMobile(
+            final Location station,
+            final @Nullable Date time,
+            final boolean arrivals,
+            final int maxEvents,
+            final EquivalentStationsMode equivsMode,
+            final Set<Product> products,
+            final boolean includeLinesAtStation) throws IOException {
+        assertStationBoardMode(arrivals);
+        requireNonNull(station.id);
+
+        return queryDeparturesMobile(station.id, time, maxEvents, equivsMode, products);
+    }
+
+    protected void appendDepartureMonitorRequestParameters(
+            final HttpUrl.Builder url, final String stationId,
+            final @Nullable Date time, final int maxDepartures,
+            final boolean equivs, final Set<Product> products) {
         appendCommonRequestParams(url, "XML", true);
         url.addEncodedQueryParameter("type_dm", "stop");
         url.addEncodedQueryParameter("name_dm",
@@ -1659,6 +1696,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         url.addEncodedQueryParameter("mergeDep", "1"); // merge departures
         if (maxDepartures > 0)
             url.addEncodedQueryParameter("limit", Integer.toString(maxDepartures));
+        appendProductParameters(url, products);
     }
 
     private void appendItdDateTimeParameters(final HttpUrl.Builder url, final Date time) {
@@ -1679,10 +1717,12 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         url.addEncodedQueryParameter(timeParamName, String.format(Locale.ENGLISH, "%02d%02d", hour, minute));
     }
 
-    private QueryDeparturesResult xsltDepartureMonitorRequest(final String stationId, final @Nullable Date time,
-            final int maxDepartures, final boolean equivs) throws IOException {
+    private QueryDeparturesResult xsltDepartureMonitorRequest(
+            final String stationId, final @Nullable Date time,
+            final int maxDepartures, final boolean equivs,
+            final Set<Product> products) throws IOException {
         final HttpUrl.Builder url = departureMonitorEndpoint.newBuilder();
-        appendDepartureMonitorRequestParameters(url, stationId, time, maxDepartures, equivs);
+        appendDepartureMonitorRequestParameters(url, stationId, time, maxDepartures, equivs, products);
         final AtomicReference<QueryDeparturesResult> result = new AtomicReference<>();
 
         final HttpClient.Callback callback = (bodyPeek, body) -> {
@@ -1841,10 +1881,13 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return result.get();
     }
 
-    protected QueryDeparturesResult queryDeparturesMobile(final String stationId, final @Nullable Date time,
-            final int maxDepartures, final EquivalentStationsMode equivsMode) throws IOException {
+    protected QueryDeparturesResult queryDeparturesMobile(
+            final String stationId, final @Nullable Date time,
+            final int maxDepartures, final EquivalentStationsMode equivsMode,
+            final Set<Product> products) throws IOException {
         final HttpUrl.Builder url = departureMonitorEndpoint.newBuilder();
-        appendDepartureMonitorRequestParameters(url, stationId, time, maxDepartures, equivsMode == EquivalentStationsMode.KEEP_DISTINCT);
+        appendDepartureMonitorRequestParameters(url, stationId, time, maxDepartures,
+                equivsMode == EquivalentStationsMode.KEEP_DISTINCT, products);
         final AtomicReference<QueryDeparturesResult> result = new AtomicReference<>();
 
         final HttpClient.Callback callback = (bodyPeek, body) -> {
@@ -2218,9 +2261,60 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return P_STATION_NAME_WHITESPACE.matcher(name).replaceAll(" ");
     }
 
+    protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
+        if (products == null)
+            return;
+
+        url.addEncodedQueryParameter("includedMeans", "checkbox");
+
+        boolean hasI = false;
+        for (final Product p : products) {
+            if (p == Product.HIGH_SPEED_TRAIN || p == Product.REGIONAL_TRAIN) {
+                url.addEncodedQueryParameter("inclMOT_0", "on");
+                if (p == Product.HIGH_SPEED_TRAIN)
+                    hasI = true;
+            }
+
+            if (p == Product.HIGH_SPEED_TRAIN)
+                url.addEncodedQueryParameter("inclMOT_14", "on").addEncodedQueryParameter("inclMOT_15", "on")
+                        .addEncodedQueryParameter("inclMOT_16", "on");
+
+            if (p == Product.REGIONAL_TRAIN)
+                url.addEncodedQueryParameter("inclMOT_13", "on").addEncodedQueryParameter("inclMOT_18", "on");
+
+            if (p == Product.SUBURBAN_TRAIN)
+                url.addEncodedQueryParameter("inclMOT_1", "on");
+
+            if (p == Product.SUBWAY)
+                url.addEncodedQueryParameter("inclMOT_2", "on");
+
+            if (p == Product.TRAM)
+                url.addEncodedQueryParameter("inclMOT_3", "on").addEncodedQueryParameter("inclMOT_4", "on");
+
+            if (p == Product.BUS)
+                url.addEncodedQueryParameter("inclMOT_5", "on").addEncodedQueryParameter("inclMOT_6", "on")
+                        .addEncodedQueryParameter("inclMOT_7", "on").addEncodedQueryParameter("inclMOT_17", "on")
+                        .addEncodedQueryParameter("inclMOT_19", "on");
+
+            if (p == Product.ON_DEMAND)
+                url.addEncodedQueryParameter("inclMOT_10", "on");
+
+            if (p == Product.FERRY)
+                url.addEncodedQueryParameter("inclMOT_9", "on");
+
+            if (p == Product.CABLECAR)
+                url.addEncodedQueryParameter("inclMOT_8", "on");
+        }
+
+        // workaround for highspeed trains: fails when you want highspeed, but not regional
+        if (useLineRestriction && !hasI)
+            url.addEncodedQueryParameter("lineRestriction", "403"); // means: all but ice
+    }
+
     protected void appendTripOptionsRequestParameters(
             final HttpUrl.Builder url, @Nullable TripOptions options
     ) throws ParserException {
+        // to be overloaded in subclasses
     }
 
     protected void appendTripRequestParameters(
@@ -2278,53 +2372,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             url.addEncodedQueryParameter("imparedOptionsActive", "1").addEncodedQueryParameter("wheelchair", "on")
                     .addEncodedQueryParameter("lowPlatformVhcl", "on").addEncodedQueryParameter("noSolidStairs", "on");
 
-        if (options.products != null) {
-            url.addEncodedQueryParameter("includedMeans", "checkbox");
-
-            boolean hasI = false;
-            for (final Product p : options.products) {
-                if (p == Product.HIGH_SPEED_TRAIN || p == Product.REGIONAL_TRAIN) {
-                    url.addEncodedQueryParameter("inclMOT_0", "on");
-                    if (p == Product.HIGH_SPEED_TRAIN)
-                        hasI = true;
-                }
-
-                if (p == Product.HIGH_SPEED_TRAIN)
-                    url.addEncodedQueryParameter("inclMOT_14", "on").addEncodedQueryParameter("inclMOT_15", "on")
-                            .addEncodedQueryParameter("inclMOT_16", "on");
-
-                if (p == Product.REGIONAL_TRAIN)
-                    url.addEncodedQueryParameter("inclMOT_13", "on").addEncodedQueryParameter("inclMOT_18", "on");
-
-                if (p == Product.SUBURBAN_TRAIN)
-                    url.addEncodedQueryParameter("inclMOT_1", "on");
-
-                if (p == Product.SUBWAY)
-                    url.addEncodedQueryParameter("inclMOT_2", "on");
-
-                if (p == Product.TRAM)
-                    url.addEncodedQueryParameter("inclMOT_3", "on").addEncodedQueryParameter("inclMOT_4", "on");
-
-                if (p == Product.BUS)
-                    url.addEncodedQueryParameter("inclMOT_5", "on").addEncodedQueryParameter("inclMOT_6", "on")
-                            .addEncodedQueryParameter("inclMOT_7", "on").addEncodedQueryParameter("inclMOT_17", "on")
-                            .addEncodedQueryParameter("inclMOT_19", "on");
-
-                if (p == Product.ON_DEMAND)
-                    url.addEncodedQueryParameter("inclMOT_10", "on");
-
-                if (p == Product.FERRY)
-                    url.addEncodedQueryParameter("inclMOT_9", "on");
-
-                if (p == Product.CABLECAR)
-                    url.addEncodedQueryParameter("inclMOT_8", "on");
-            }
-
-            // workaround for highspeed trains: fails when you want highspeed, but not regional
-            if (useLineRestriction && !hasI)
-                url.addEncodedQueryParameter("lineRestriction", "403"); // means: all but ice
-        }
-
+        appendProductParameters(url, options.products);
         appendTripOptionsRequestParameters(url, options);
 
         if (useProxFootSearch) { // walk if it makes journeys quicker

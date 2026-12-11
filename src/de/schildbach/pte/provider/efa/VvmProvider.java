@@ -63,13 +63,7 @@ public class VvmProvider extends AbstractEfaProvider {
             final int maxDistance,
             final int maxLocations,
             final Set<Product> products) throws IOException {
-        if (location.hasCoord())
-            return mobileCoordRequest(types, location.coord, maxDistance, maxLocations);
-
-        if (location.type != LocationType.STATION)
-            throw new IllegalArgumentException("cannot handle: " + location.type);
-
-        throw new IllegalArgumentException("station"); // TODO
+        return queryNearbyLocationsMobile(types, location, equivsMode, maxDistance, maxLocations, products);
     }
 
     @Override
@@ -81,10 +75,7 @@ public class VvmProvider extends AbstractEfaProvider {
             final EquivalentStationsMode equivsMode,
             final Set<Product> products,
             final boolean includeLinesAtStation) throws IOException {
-        assertStationBoardMode(arrivals);
-        requireNonNull(station.id);
-
-        return queryDeparturesMobile(station.id, time, maxEvents, equivsMode);
+        return queryStationBoardMobile(station, time, arrivals, maxEvents, equivsMode, products, includeLinesAtStation);
     }
 
     @Override
