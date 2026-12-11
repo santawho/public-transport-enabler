@@ -20,6 +20,8 @@ package de.schildbach.pte.provider.efa;
 import static de.schildbach.pte.util.Preconditions.checkState;
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.SuppressLint;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Serial;
@@ -460,10 +462,11 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         final String object = normalizeLocationName(point.optString("object"));
         final String postcode = point.optString("postcode");
         final int quality = point.getInt("quality");
+        final Set<Product> products = parseProductList(point.optString("modes"));
         final JSONObject ref = point.getJSONObject("ref");
         final String id = ref.getString("id");
-        String place = ref.getString("place");
-        if (place != null && place.length() == 0)
+        String place = ref.optString("place", null);
+        if (place != null && place.isEmpty())
             place = null;
         final Point coord = parseCoord(ref.optString("coords", null));
 
@@ -471,7 +474,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         if ("stop".equals(type)) {
             if (!stateless.startsWith(id))
                 throw new InvalidDataException("id mismatch: '" + id + "' vs '" + stateless + "'");
-            location = new Location(LocationType.STATION, id, coord, place, object);
+            location = new Location(LocationType.STATION, id, coord, place, object, products);
         } else if ("poi".equals(type)) {
             location = new Location(LocationType.POI, stateless, coord, place, object);
         } else if ("crossing".equals(type)) {
@@ -618,7 +621,18 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         final HttpClient.Callback callback = (bodyPeek, body) -> {
             try {
                 final XmlPullParser pp = parserFactory.newPullParser();
-                pp.setInput(body.charStream());
+                final Reader reader = body.charStream();
+
+//                final java.io.BufferedReader bufferedReader = new java.io.BufferedReader(reader);
+//                bufferedReader.mark(1000000);
+//                String s;
+//                final StringBuilder b = new StringBuilder();
+//                while ((s = bufferedReader.readLine()) != null) b.append(s);
+//                s = b.toString();
+//                bufferedReader.reset();
+//                pp.setInput(bufferedReader);
+                pp.setInput(reader);
+
                 final ResultHeader header = enterItdRequest(pp, null);
 
                 XmlPullUtil.enter(pp, "itdCoordInfoRequest");
@@ -654,18 +668,23 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
                         if (path != null) {
                             final Point coord1 = path.get(0);
 
-                            EnumSet<Product> products = null;
+                            Set<Product> products = null;
                             if (XmlPullUtil.optEnter(pp, "genAttrList")) {
                                 while (XmlPullUtil.optEnter(pp, "genAttrElem")) {
                                     final String attrName = XmlPullUtil.valueTag(pp, "name");
                                     final String attrValue = XmlPullUtil.valueTag(pp, "value");
                                     XmlPullUtil.skipExit(pp, "genAttrElem");
 
-                                    if ("STOP_MAJOR_MEANS".equals(attrName)) {
-                                        products = EnumSet.noneOf(Product.class);
-                                        final Product product = majorMeansToProduct(Integer.parseInt(attrValue));
-                                        if (product != null)
-                                            products.add(product);
+//                                    if ("STOP_MAJOR_MEANS".equals(attrName)) {
+//                                        products = EnumSet.noneOf(Product.class);
+//                                        final Product product = majorMeansToProduct(Integer.parseInt(attrValue));
+//                                        if (product != null)
+//                                            products.add(product);
+//                                    }
+
+                                    if ("STOP_MOT_LIST".equals(attrName)) {
+                                        if (locationType == LocationType.STATION)
+                                            products = parseProductList(attrValue);
                                     }
                                 }
                                 XmlPullUtil.skipExit(pp, "genAttrList");
@@ -737,18 +756,23 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
                         final String locationId = locationType == LocationType.STATION ? id : stateless;
                         final Point coord1 = parseCoord(XmlPullUtil.valueTag(pp, "c"));
 
-                        EnumSet<Product> products = null;
+                        Set<Product> products = null;
                         if (XmlPullUtil.optEnter(pp, "attrs")) {
                             while (XmlPullUtil.optEnter(pp, "attr")) {
                                 final String attrName = XmlPullUtil.valueTag(pp, "n");
                                 final String attrValue = XmlPullUtil.valueTag(pp, "v");
                                 XmlPullUtil.skipExit(pp, "attr");
 
-                                if ("STOP_MAJOR_MEANS".equals(attrName)) {
-                                    products = EnumSet.noneOf(Product.class);
-                                    final Product product = majorMeansToProduct(Integer.parseInt(attrValue));
-                                    if (product != null)
-                                        products.add(product);
+//                                if ("STOP_MAJOR_MEANS".equals(attrName)) {
+//                                    products = EnumSet.noneOf(Product.class);
+//                                    final Product product = majorMeansToProduct(Integer.parseInt(attrValue));
+//                                    if (product != null)
+//                                        products.add(product);
+//                                }
+
+                                if ("STOP_MOT_LIST".equals(attrName)) {
+                                    if (locationType == LocationType.STATION)
+                                        products = parseProductList(attrValue);
                                 }
                             }
                             XmlPullUtil.skipExit(pp, "attrs");
@@ -1009,10 +1033,21 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         appendProductParameters(url, products);
         final AtomicReference<NearbyLocationsResult> result = new AtomicReference<>();
 
-        final HttpClient.Callback callback = (bodyPeek, body) -> {
+        httpClient.getInputStream((bodyPeek, body) -> {
             try {
                 final XmlPullParser pp = parserFactory.newPullParser();
-                pp.setInput(body.charStream());
+                final Reader reader = body.charStream();
+
+//                final java.io.BufferedReader bufferedReader = new java.io.BufferedReader(reader);
+//                bufferedReader.mark(1000000);
+//                String s;
+//                final StringBuilder b = new StringBuilder();
+//                while ((s = bufferedReader.readLine()) != null) b.append(s);
+//                s = b.toString();
+//                bufferedReader.reset();
+//                pp.setInput(bufferedReader);
+                pp.setInput(reader);
+
                 final ResultHeader header = enterItdRequest(pp, null);
 
                 XmlPullUtil.enter(pp, "itdDepartureMonitorRequest");
@@ -1044,9 +1079,7 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             } catch (final XmlPullParserException | ParserException x) {
                 throw new ParserException("cannot parse xml: " + bodyPeek, x);
             }
-        };
-
-        httpClient.getInputStream(callback, url.build(), httpReferer);
+        }, url.build(), httpReferer);
 
         return result.get();
     }
@@ -2112,7 +2145,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
 
         final Point coord = processCoordAttr(pp);
 
-        return new Location(LocationType.STATION, id, coord, place, name);
+        final String mode = XmlPullUtil.optAttr(pp, "mode", null);
+        final Set<Product> products = parseProductList(mode);
+
+        return new Location(LocationType.STATION, id, coord, place, name, products);
     }
 
     private boolean processItdDateTime(final XmlPullParser pp, final Calendar calendar)
@@ -2261,53 +2297,101 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return P_STATION_NAME_WHITESPACE.matcher(name).replaceAll(" ");
     }
 
+    // 0 train
+    // 1 commuter railway
+    // 2 underground train
+    // 3 city rail
+    // 4 tram
+    // 5 city bus
+    // 6 regional bus
+    // 7 coach
+    // 8 cable car
+    // 9 Boat
+    // 10 transit on demand
+    // 11 other
+    // 12 airplane
+    // 13 regional train
+    // 14 national train
+    // 15 international train
+    // 16 high-speed train
+    // 17 rail replacement
+    // 18 shuttle train
+    // 19 Bürgerbus
+
+    private static final Map<Product, List<Integer>> MAP_PRODUCT_TO_INTS = new HashMap<>();
+    private static final Map<Integer, List<Product>> MAP_INT_TO_PRODUCTS = new HashMap<>();
+
+    static {
+        MAP_PRODUCT_TO_INTS.put(Product.HIGH_SPEED_TRAIN, List.of(0, 14, 15, 16));
+        MAP_PRODUCT_TO_INTS.put(Product.REGIONAL_TRAIN, List.of(0, 13, 18));
+        MAP_PRODUCT_TO_INTS.put(Product.SUBURBAN_TRAIN, List.of(1));
+        MAP_PRODUCT_TO_INTS.put(Product.SUBWAY, List.of(2));
+        MAP_PRODUCT_TO_INTS.put(Product.TRAM, List.of(3, 4));
+        MAP_PRODUCT_TO_INTS.put(Product.BUS, List.of(5, 6, 17, 19));
+        MAP_PRODUCT_TO_INTS.put(Product.REPLACEMENT_SERVICE, List.of(17));
+        MAP_PRODUCT_TO_INTS.put(Product.ON_DEMAND, List.of(10));
+        MAP_PRODUCT_TO_INTS.put(Product.COACH, List.of(7));
+        MAP_PRODUCT_TO_INTS.put(Product.FERRY, List.of(9));
+        MAP_PRODUCT_TO_INTS.put(Product.CABLECAR, List.of(8));
+
+        MAP_INT_TO_PRODUCTS.put(0, List.of(Product.HIGH_SPEED_TRAIN, Product.REGIONAL_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(1, List.of(Product.SUBURBAN_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(2, List.of(Product.SUBWAY));
+        MAP_INT_TO_PRODUCTS.put(3, List.of(Product.TRAM));
+        MAP_INT_TO_PRODUCTS.put(4, List.of(Product.TRAM));
+        MAP_INT_TO_PRODUCTS.put(5, List.of(Product.BUS));
+        MAP_INT_TO_PRODUCTS.put(6, List.of(Product.BUS));
+        MAP_INT_TO_PRODUCTS.put(7, List.of(Product.COACH));
+        MAP_INT_TO_PRODUCTS.put(8, List.of(Product.CABLECAR));
+        MAP_INT_TO_PRODUCTS.put(9, List.of(Product.FERRY));
+        MAP_INT_TO_PRODUCTS.put(10, List.of(Product.ON_DEMAND));
+        MAP_INT_TO_PRODUCTS.put(13, List.of(Product.REGIONAL_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(14, List.of(Product.HIGH_SPEED_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(15, List.of(Product.HIGH_SPEED_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(16, List.of(Product.HIGH_SPEED_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(17, List.of(Product.BUS, Product.REPLACEMENT_SERVICE));
+        MAP_INT_TO_PRODUCTS.put(18, List.of(Product.REGIONAL_TRAIN));
+        MAP_INT_TO_PRODUCTS.put(19, List.of(Product.BUS));
+    }
+
+    private Set<Product> parseProductList(final String sMode) {
+        if (sMode == null)
+            return null;
+        final Set<Product> products = new HashSet<>();
+        final String[] modes = sMode.split("[, ]+");
+        for (final String mode : modes) {
+            try {
+                final int prodInt = Integer.parseInt(mode);
+                final List<Product> intProds = MAP_INT_TO_PRODUCTS.get(prodInt);
+                if (intProds != null)
+                    products.addAll(intProds);
+            } catch (final NumberFormatException nfe) {
+                // ignore
+            }
+        }
+        if (products.isEmpty())
+            return null;
+        return products;
+    }
+
+    @SuppressLint("DefaultLocale")
     protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
         if (products == null)
             return;
 
         url.addEncodedQueryParameter("includedMeans", "checkbox");
 
-        boolean hasI = false;
+        final Set<Integer> integers = new HashSet<>();
         for (final Product p : products) {
-            if (p == Product.HIGH_SPEED_TRAIN || p == Product.REGIONAL_TRAIN) {
-                url.addEncodedQueryParameter("inclMOT_0", "on");
-                if (p == Product.HIGH_SPEED_TRAIN)
-                    hasI = true;
-            }
-
-            if (p == Product.HIGH_SPEED_TRAIN)
-                url.addEncodedQueryParameter("inclMOT_14", "on").addEncodedQueryParameter("inclMOT_15", "on")
-                        .addEncodedQueryParameter("inclMOT_16", "on");
-
-            if (p == Product.REGIONAL_TRAIN)
-                url.addEncodedQueryParameter("inclMOT_13", "on").addEncodedQueryParameter("inclMOT_18", "on");
-
-            if (p == Product.SUBURBAN_TRAIN)
-                url.addEncodedQueryParameter("inclMOT_1", "on");
-
-            if (p == Product.SUBWAY)
-                url.addEncodedQueryParameter("inclMOT_2", "on");
-
-            if (p == Product.TRAM)
-                url.addEncodedQueryParameter("inclMOT_3", "on").addEncodedQueryParameter("inclMOT_4", "on");
-
-            if (p == Product.BUS)
-                url.addEncodedQueryParameter("inclMOT_5", "on").addEncodedQueryParameter("inclMOT_6", "on")
-                        .addEncodedQueryParameter("inclMOT_7", "on").addEncodedQueryParameter("inclMOT_17", "on")
-                        .addEncodedQueryParameter("inclMOT_19", "on");
-
-            if (p == Product.ON_DEMAND)
-                url.addEncodedQueryParameter("inclMOT_10", "on");
-
-            if (p == Product.FERRY)
-                url.addEncodedQueryParameter("inclMOT_9", "on");
-
-            if (p == Product.CABLECAR)
-                url.addEncodedQueryParameter("inclMOT_8", "on");
+            final List<Integer> ints = MAP_PRODUCT_TO_INTS.get(p);
+            if (ints != null)
+                integers.addAll(ints);
         }
+        for (final Integer integer : integers)
+            url.addEncodedQueryParameter(String.format("inclMOT_%d", integer), "on");
 
         // workaround for highspeed trains: fails when you want highspeed, but not regional
-        if (useLineRestriction && !hasI)
+        if (useLineRestriction && !products.contains(Product.HIGH_SPEED_TRAIN))
             url.addEncodedQueryParameter("lineRestriction", "403"); // means: all but ice
     }
 
@@ -2865,10 +2949,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
             final boolean later,
             EfaQueryTripsContext queryTripsContext
     ) throws XmlPullParserException, IOException {
-// java.io.BufferedReader bufferedReader = new java.io.BufferedReader(reader);
+// final java.io.BufferedReader bufferedReader = new java.io.BufferedReader(reader);
 // bufferedReader.mark(1000000);
 // String s;
-// StringBuilder b = new StringBuilder();
+// final StringBuilder b = new StringBuilder();
 // while ((s = bufferedReader.readLine()) != null) b.append(s);
 // s = b.toString();
 // bufferedReader.reset();
