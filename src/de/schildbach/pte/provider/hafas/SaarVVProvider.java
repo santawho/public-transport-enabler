@@ -135,5 +135,17 @@ public class SaarVVProvider extends AbstractHafasClientInterfaceProvider {
         STYLES.put(Character.toString(Product.REPLACEMENT_SERVICE.code), new Style(Standard.COLOR_BACKGROUND_REPLACEMENT_SERVICE, Style.WHITE));
 
         STYLES.put(null, new Style(Style.DKGRAY, Style.WHITE));
+
+        STYLES.put("DB Regio AG Mitte|SS10", new Style(SAARVV_SHAPE, Style.rgb(238, 29, 35), Style.WHITE));
+        STYLES.put("DB Regio AG Mitte|SS11", new Style(SAARVV_SHAPE, Style.rgb(245, 130, 32), Style.WHITE));
+        STYLES.put("DB Regio AG Mitte|SS12", new Style(SAARVV_SHAPE, Style.rgb(252, 184, 20), Style.WHITE));
+        STYLES.put("vlexx GmbH|SS13", new Style(SAARVV_SHAPE, Style.rgb(35, 178, 75), Style.WHITE));
+        STYLES.put("vlexx GmbH|SS14", new Style(SAARVV_SHAPE, Style.rgb(153, 202, 59), Style.WHITE));
+        STYLES.put("DB Regio AG Mitte|SS15", new Style(SAARVV_SHAPE, Style.rgb(0, 169, 157), Style.WHITE));
+        STYLES.put("vlexx GmbH|SS16", new Style(SAARVV_SHAPE, Style.rgb(0, 171, 229), Style.WHITE));
+        STYLES.put("vlexx GmbH|SS17", new Style(SAARVV_SHAPE, Style.rgb(1, 72, 146), Style.WHITE));
+        STYLES.put("vlexx GmbH|SS18", new Style(SAARVV_SHAPE, Style.rgb(125, 94, 158), Style.WHITE));
+        STYLES.put("vlexx GmbH|SS19", new Style(SAARVV_SHAPE, Style.rgb(199, 134, 186), Style.WHITE));
+        STYLES.put("DB Regio AG Mitte|SS20", new Style(SAARVV_SHAPE, Style.rgb(216, 74, 155), Style.WHITE));
     }
 }
