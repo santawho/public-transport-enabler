@@ -879,46 +879,50 @@ public class AbstractMotisProvider extends AbstractNetworkProvider {
         // if (!loadPath) {
         //     b.setQueryParameter("detailedTransfers", "false");
         // }
-        final CharSequence apiResult = httpClient.get(b.build(), 30);
-
         try {
-            final Date now = new Date();
-            final JSONObject data = new JSONObject(apiResult.toString());
-            final JSONArray itineraries = data.getJSONArray("itineraries");
-            final JSONArray direct = data.getJSONArray("direct");
-            final List<Trip> trips = new ArrayList<>(itineraries.length() + direct.length());
+            final CharSequence apiResult = httpClient.get(b.build(), 30);
 
             try {
-                parseMotisItineraries(now, itineraries,
-                        new MotisTripRef(network, endpoint, from, via, to, null, null))
-                        .forEach(trips::add);
-                parseMotisItineraries(now, direct,
-                        new MotisTripRef(network, endpoint, from, via, to, null, null))
-                        .forEach(trips::add);
-            } catch (final RuntimeException e) {
-                if (e.getCause() instanceof JSONException) {
-                    throw (JSONException) e.getCause();
-                }
-                throw e;
-            }
+                final Date now = new Date();
+                final JSONObject data = new JSONObject(apiResult.toString());
+                final JSONArray itineraries = data.getJSONArray("itineraries");
+                final JSONArray direct = data.getJSONArray("direct");
+                final List<Trip> trips = new ArrayList<>(itineraries.length() + direct.length());
 
-            if (trips.isEmpty()) {
+                try {
+                    parseMotisItineraries(now, itineraries,
+                            new MotisTripRef(network, endpoint, from, via, to, null, null))
+                            .forEach(trips::add);
+                    parseMotisItineraries(now, direct,
+                            new MotisTripRef(network, endpoint, from, via, to, null, null))
+                            .forEach(trips::add);
+                } catch (final RuntimeException e) {
+                    if (e.getCause() instanceof JSONException) {
+                        throw (JSONException) e.getCause();
+                    }
+                    throw e;
+                }
+
+                if (trips.isEmpty()) {
+                    return new QueryTripsResult(
+                            new ResultHeader(network, SERVER_PRODUCT),
+                            QueryTripsResult.Status.NO_TRIPS);
+                }
+
                 return new QueryTripsResult(
                         new ResultHeader(network, SERVER_PRODUCT),
-                        QueryTripsResult.Status.NO_TRIPS);
+                        endpoint.toString(),
+                        from,
+                        via,
+                        to,
+                        new MotisTripRef(network, endpoint, from, via, to, data.optString("nextPageCursor", null), data.optString("previousPageCursor", null)),
+                        trips
+                );
+            } catch (final JSONException x) {
+                throw new ParserException("cannot parse json: '" + apiResult + "' on " + endpoint, x);
             }
-
-            return new QueryTripsResult(
-                    new ResultHeader(network, SERVER_PRODUCT),
-                    endpoint.toString(),
-                    from,
-                    via,
-                    to,
-                    new MotisTripRef(network, endpoint, from, via, to, data.optString("nextPageCursor", null), data.optString("previousPageCursor", null)),
-                    trips
-            );
-        } catch (final JSONException x) {
-            throw new ParserException("cannot parse json: '" + apiResult + "' on " + endpoint, x);
+        } catch (final NotFoundException x) {
+            return new QueryTripsResult(new ResultHeader(network, SERVER_PRODUCT), QueryTripsResult.Status.UNKNOWN_LOCATION);
         }
     }
 
