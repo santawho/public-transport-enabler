@@ -96,6 +96,9 @@ public class AbstractMotisProvider extends AbstractNetworkProvider {
 
     private static final Pattern STOP_CLEANUP_PATTERN = Pattern.compile("(^\\s*[\\-_,]?\\s*)|(\\s*[\\-_,]?\\s*$)");
     private static final String SERVER_PRODUCT = "MOTIS";
+    private static final int DEFAULT_NEARBY_LOCATIONS = 5;
+    private static final int NEARBY_STATIONS_DISTANCE = 2000;
+    private static final double METERS_PER_DEGREE = 111320;
 
     static {
         SUPPORTED_NEARBY_LOCATIONS = new HashMap<>();
@@ -589,7 +592,7 @@ public class AbstractMotisProvider extends AbstractNetworkProvider {
             final CharSequence apiResult = httpClient.get(endpoint);
             try {
                 parseMotisLocations(apiResult.toString())
-                        .filter(l -> l.products == null || l.products.stream().anyMatch(products::contains))
+                        .filter(l -> matchesProducts(l, products))
                         .forEach(locations::add);
             } catch (final RuntimeException e) {
                 if (e.getCause() instanceof JSONException) {
@@ -599,7 +602,83 @@ public class AbstractMotisProvider extends AbstractNetworkProvider {
                 throw e;
             }
         }
+        if (types.contains(LocationType.STATION)
+                && locations.size() < (maxLocations > 0 ? maxLocations : DEFAULT_NEARBY_LOCATIONS)) {
+            try {
+                addStationsFromMap(locations, location.coord,
+                        maxDistance > 0 ? maxDistance : NEARBY_STATIONS_DISTANCE, maxLocations, products);
+            } catch (final IOException | RuntimeException x) {
+                log.warn("could not query stations from map", x);
+            }
+        }
         return new NearbyLocationsResult(header, locations);
+    }
+
+    private static boolean matchesProducts(final Location location, @Nullable final Set<Product> products) {
+        return products == null || location.products == null
+                || location.products.stream().anyMatch(products::contains);
+    }
+
+    /* The reverse geocoder only finds stations within about 500 meters, so look for more of them on the map. */
+    private void addStationsFromMap(
+            final List<Location> locations,
+            final Point coord,
+            final int maxDistance,
+            final int maxLocations,
+            @Nullable final Set<Product> products) throws IOException {
+        final double lat = coord.getLatAsDouble();
+        final double lon = coord.getLonAsDouble();
+        final double metersPerDegreeLon = METERS_PER_DEGREE * Math.cos(Math.toRadians(lat));
+        final double latSpan = maxDistance / METERS_PER_DEGREE;
+        final double lonSpan = maxDistance / metersPerDegreeLon;
+        final HttpUrl endpoint = apiBase.newBuilder()
+                .addPathSegment("api")
+                .addPathSegment("v6")
+                .addPathSegment("map")
+                .addPathSegment("stops")
+                .addQueryParameter("min", String.format(Locale.US, "%f,%f", lat - latSpan, lon - lonSpan))
+                .addQueryParameter("max", String.format(Locale.US, "%f,%f", lat + latSpan, lon + lonSpan))
+                .addQueryParameter("grouped", "true")
+                .build();
+        final Set<String> knownIds = locations.stream().map(l -> l.id).collect(Collectors.toSet());
+        final Map<Location, Double> distances = new HashMap<>();
+        final List<Location> stations = new ArrayList<>();
+        try {
+            final JSONArray stops = new JSONArray(httpClient.get(endpoint).toString());
+            for (int i = 0; i < stops.length(); i++) {
+                final JSONObject stop = stops.getJSONObject(i);
+                final Location place = parseMotisPlace(stop);
+                final Location station = new Location(LocationType.STATION, place.id, place.coord,
+                        place.place, place.name, parseMotisModes(stop.optJSONArray("modes")));
+                final double distance = Math.hypot(
+                        (station.coord.getLatAsDouble() - lat) * METERS_PER_DEGREE,
+                        (station.coord.getLonAsDouble() - lon) * metersPerDegreeLon);
+                if (station.id == null || distance > maxDistance || !matchesProducts(station, products)
+                        || !knownIds.add(station.id))
+                    continue;
+                distances.put(station, distance);
+                stations.add(station);
+            }
+        } catch (final JSONException x) {
+            throw new ParserException("cannot parse json on " + endpoint, x);
+        }
+        stations.sort((a, b) -> Double.compare(distances.get(a), distances.get(b)));
+        for (final Location station : stations) {
+            if (maxLocations > 0 && locations.size() >= maxLocations)
+                break;
+            locations.add(station);
+        }
+    }
+
+    @Nullable
+    private static Set<Product> parseMotisModes(@Nullable final JSONArray modes) throws JSONException {
+        final Set<Product> products = new HashSet<>();
+        for (int i = 0; i < (modes != null ? modes.length() : 0); i++) {
+            final Product product = MOTIS_MODE_MAP.get(modes.getString(i));
+            if (product != null)
+                products.add(product);
+        }
+        return products.isEmpty() ? null : products;
     }
 
     @Override
