@@ -936,7 +936,7 @@ public class VrsProvider extends AbstractNetworkProvider {
                         changes));
             }
             final String generatedStr = head.getString("generated");
-            final long serverTime = !generatedStr.isEmpty() ? parseDateTime(generatedStr).getTime() : null;
+            final long serverTime = !generatedStr.isEmpty() ? parseDateTime(generatedStr).getTime() : 0L;
             final ResultHeader header = new ResultHeader(NetworkId.VRS, SERVER_PRODUCT, null, null, serverTime);
             context.from = from;
             context.to = to;
