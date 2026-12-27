@@ -326,7 +326,7 @@ public class CHSearchProvider extends AbstractNetworkProvider {
                     // Collect disruptions
                     final StringBuilder disruptions = new StringBuilder();
                     for (final RouteResult.Connection.Disruption disruption : leg.disruptions) {
-                        disruptions.append(disruptions);
+                        disruptions.append(disruption);
                     }
 
 
