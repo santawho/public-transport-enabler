@@ -20,8 +20,6 @@ package de.schildbach.pte.provider.efa;
 import static de.schildbach.pte.util.Preconditions.checkState;
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.SuppressLint;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Serial;
@@ -29,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Currency;
 import java.util.Date;
-import java.util.EnumSet;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -54,7 +51,6 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlPullParserFactory;
 
-import de.schildbach.oeffi.Constants;
 import de.schildbach.pte.NetworkId;
 import de.schildbach.pte.dto.Departure;
 import de.schildbach.pte.dto.Destination;
@@ -106,6 +102,9 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
     protected static final String SERVER_PRODUCT = "efa";
     protected static final String COORD_FORMAT = "WGS84[DD.ddddd]";
     protected static final int COORD_FORMAT_TAIL = 7;
+
+    public static final long SECOND_IN_MILLIS = 1000L;
+    public static final long MINUTE_IN_MILLIS = 60 * SECOND_IN_MILLIS;
 
     protected static final Set<Capability> CAPABILITIES = Set.of(
             Capability.SUGGEST_LOCATIONS,
@@ -2374,7 +2373,6 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         return products;
     }
 
-    @SuppressLint("DefaultLocale")
     protected void appendProductParameters(final HttpUrl.Builder url, final Set<Product> products) {
         if (products == null)
             return;
@@ -2893,10 +2891,10 @@ public abstract class AbstractEfaProvider extends AbstractNetworkProvider {
         final Date date;
         final boolean dep;
         if (later) {
-            date = new Date(ctx.latestTime.getTime() + Constants.MINUTE_IN_MILLIS);
+            date = new Date(ctx.latestTime.getTime() + MINUTE_IN_MILLIS);
             dep = true;
         } else {
-            date = new Date(ctx.earliestTime.getTime() - Constants.MINUTE_IN_MILLIS);
+            date = new Date(ctx.earliestTime.getTime() - MINUTE_IN_MILLIS);
             dep = false;
         }
         return doQueryTrips(modeMobile,
