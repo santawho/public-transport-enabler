@@ -381,7 +381,7 @@ public abstract class DbWebProvider extends DbProvider {
         private static final long serialVersionUID = 7747429455696465635L;
 
         @Override
-        protected boolean removeEldestEntry(final Entry<String, Location> eldest) {
+        protected boolean removeEldestEntry(final Map.Entry<String, Location> eldest) {
             return size() > MAX_LOCATION_CACHE_SIZE;
         }
     };
